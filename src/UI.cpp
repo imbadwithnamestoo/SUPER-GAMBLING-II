@@ -124,10 +124,11 @@ void printBlackjackUI(const std::vector<Card>& playerHand, const std::vector<Car
     }
 }
 
-void showItemsMenu(int boxWidth, int leftPadding, bool& revealDealer, int& cardCounterRef) {
+int showItemsMenu(int boxWidth, int leftPadding, bool& revealDealer, int& cardCounterRef, int& stackedDeckRef, bool& stackedDeckUsedThisHand, int& mulliganRef, bool canMulligan, bool& mulliganUsedThisHand) {
     bool inItems = true;
     int subSelected = 1;
     int innerWidth = boxWidth - 2;
+    int itemUsed = 0;
     
     while (inItems) {
         clear();
@@ -141,10 +142,32 @@ void showItemsMenu(int boxWidth, int leftPadding, bool& revealDealer, int& cardC
         std::cout << std::string(leftPadding, ' ') << "╠" << repeatStr("═", boxWidth - 2) << "╣" << std::endl;
         
         std::vector<std::string> items;
+        std::vector<int> itemIds;
+        
         if (cardCounterRef > 0) {
             items.push_back("Card Counter [Use] x" + std::to_string(cardCounterRef));
+            itemIds.push_back(1);
+        }
+        if (stackedDeckRef > 0) {
+            if (stackedDeckUsedThisHand) {
+                items.push_back("Stacked Deck [Used this hand]");
+            } else {
+                items.push_back("Stacked Deck [Use] x" + std::to_string(stackedDeckRef));
+            }
+            itemIds.push_back(2);
+        }
+        if (mulliganRef > 0) {
+            if (mulliganUsedThisHand) {
+                items.push_back("Mulligan [Used this hand]");
+            } else if (!canMulligan) {
+                items.push_back("Mulligan [Hit first]");
+            } else {
+                items.push_back("Mulligan [Use] x" + std::to_string(mulliganRef));
+            }
+            itemIds.push_back(3);
         }
         items.push_back("Back");
+        itemIds.push_back(0);
         
         for (size_t i = 0; i < items.size(); ++i) {
             bool selectedOption = subSelected == static_cast<int>(i) + 1;
@@ -195,14 +218,31 @@ void showItemsMenu(int boxWidth, int leftPadding, bool& revealDealer, int& cardC
                 else subSelected = 1;
             }
         } else if (input == 13 || input == 10) {
-            if (subSelected == static_cast<int>(items.size())) {
+            int chosenId = itemIds[subSelected - 1];
+            
+            if (chosenId == 0) {
                 inItems = false;
-            } else if (cardCounterRef > 0) {
+            } else if (chosenId == 1 && cardCounterRef > 0) {
                 cardCounterRef--;
                 revealDealer = true;
                 saveGame();
+                itemUsed = 1;
+                inItems = false;
+            } else if (chosenId == 2 && stackedDeckRef > 0 && !stackedDeckUsedThisHand) {
+                stackedDeckRef--;
+                stackedDeckUsedThisHand = true;
+                saveGame();
+                itemUsed = 2;
+                inItems = false;
+            } else if (chosenId == 3 && mulliganRef > 0 && !mulliganUsedThisHand && canMulligan) {
+                mulliganRef--;
+                mulliganUsedThisHand = true;
+                saveGame();
+                itemUsed = 3;
                 inItems = false;
             }
         }
     }
+    
+    return itemUsed;
 }

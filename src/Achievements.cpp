@@ -13,14 +13,57 @@ struct AchEntry {
     bool unlocked;
 };
 
+static std::string truncateVisible(const std::string& str, int maxLen) {
+    if (maxLen <= 0) return "";
+    int length = 0;
+    size_t i = 0;
+    for (; i < str.length();) {
+        unsigned char ch = static_cast<unsigned char>(str[i]);
+
+        if (ch == '\033') {
+            if (i + 1 < str.length() && str[i + 1] == '[') {
+                i += 2;
+                while (i < str.length()) {
+                    unsigned char code = static_cast<unsigned char>(str[i++]);
+                    if (code >= 0x40 && code <= 0x7E)
+                        break;
+                }
+            } else {
+                ++i;
+            }
+            continue;
+        }
+
+        if (length >= maxLen) break;
+
+        if ((ch & 0x80) == 0) {
+            ++i;
+        } else if ((ch & 0xE0) == 0xC0) {
+            i += 2;
+        } else if ((ch & 0xF0) == 0xE0) {
+            i += 3;
+        } else if ((ch & 0xF8) == 0xF0) {
+            i += 4;
+        } else {
+            ++i;
+        }
+        ++length;
+    }
+    return str.substr(0, i);
+}
+
 void viewBadges() {
     clear();
     int termWidth = getTerminalWidth();
     int boxWidth = std::min(76, termWidth - 4);
     int leftPadding = (termWidth - boxWidth) / 2;
-    
+
     std::vector<AchEntry> entries = {
         {"debt_free", "Debt Free", "Pay off your entire debt", hasAchievement("debt_free")},
+        {"first_payment", "First Payment", "Make your first debt payment", hasAchievement("first_payment")},
+        {"halfway", "Halfway There", "Reduce your debt below 50,000", hasAchievement("halfway")},
+        {"almost_free", "Almost Free", "Reduce your debt below 1,000", hasAchievement("almost_free")},
+        {"bailout", "Bailout", "Survive bankruptcy with House's Mercy", hasAchievement("bailout")},
         {"first_steps", "First Steps", "Play your first hand", hasAchievement("first_steps")},
         {"first_win", "Beginner's Luck", "Win your first hand", hasAchievement("first_win")},
         {"first_loss", "Welcome to the Real Game", "Lose your first hand", hasAchievement("first_loss")},
@@ -36,57 +79,79 @@ void viewBadges() {
         {"millionaire", "Millionaire", "Reach 1,000,000 chips", hasAchievement("millionaire")},
         {"all_in", "All In", "Bet every chip you have", hasAchievement("all_in")},
         {"yolo", "YOLO", "Win an all-in bet", hasAchievement("yolo")},
+        {"whale", "Whale", "Wager 1,000,000 chips total", hasAchievement("whale")},
         {"twenty_one", "Twenty-One", "Hit blackjack", hasAchievement("twenty_one")},
         {"twice_as_nice", "Twice as Nice", "Hit 10 blackjacks", hasAchievement("twice_as_nice")},
         {"bust", "Bust", "Go over 21", hasAchievement("bust")},
-        {"house_always_wins", "House Always Wins", "Lose 100,000 chips total", hasAchievement("house_always_wins")}
+        {"dealers_bane", "Dealer's Bane", "Make the dealer bust 50 times", hasAchievement("dealers_bane")},
+        {"house_always_wins", "House Always Wins", "Lose 100,000 chips total", hasAchievement("house_always_wins")},
+        {"shopper", "Shopper", "Buy something from the Black Market", hasAchievement("shopper")},
+        {"patience", "Patience", "Play 100 hands", hasAchievement("patience")},
+        {"completionist", "Completionist", "Unlock every other achievement", hasAchievement("completionist")}
     };
-    
+
     int perPage = 10;
     int totalPages = (entries.size() + perPage - 1) / perPage;
     int page = 0;
     bool inMenu = true;
-    
+
     while (inMenu) {
         resetCursor();
-        
+
         std::cout << std::string(leftPadding, ' ') << "╔" << repeatStr("═", boxWidth - 2) << "╗" << std::endl;
-        
+
+        int unlockedCount = 0;
+        for (const auto& e : entries) if (e.unlocked) unlockedCount++;
+
         std::string title = " ACHIEVEMENTS (" + std::to_string(page + 1) + "/" + std::to_string(totalPages) + ") ";
         printBoxLine(T_TITLE + title + T_RESET, boxWidth, leftPadding);
-        
+
+        std::string progress = "Unlocked: " + std::to_string(unlockedCount) + " / " + std::to_string(entries.size());
+        printBoxLine(T_INFO + progress + T_RESET, boxWidth, leftPadding);
+
         std::cout << std::string(leftPadding, ' ') << "╠" << repeatStr("═", boxWidth - 2) << "╣" << std::endl;
-        
+
         int start = page * perPage;
         int end = std::min(start + perPage, (int)entries.size());
-        
-        for (int i = start; i < end; ++i) {
+
+        int innerWidth = boxWidth - 2;
+
+        for (int slot = 0; slot < perPage; ++slot) {
+            int i = start + slot;
+
+            if (i >= (int)entries.size()) {
+                printBoxLineLeft("", boxWidth, leftPadding);
+                continue;
+            }
+
             const auto& e = entries[i];
-            
+
             std::string check;
             if (e.unlocked) {
                 check = T_WIN + "[X]" + T_RESET;
             } else {
                 check = T_LOSS + "[ ]" + T_RESET;
             }
-            
+
             std::string line = "  " + check + " " + e.name;
-            
+
             int padLen = 30 - (int)e.name.length();
             if (padLen < 1) padLen = 1;
             line += std::string(padLen, ' ');
             line += e.desc;
-            
+
+            line = truncateVisible(line, innerWidth - 2);
+
             printBoxLineLeft(line, boxWidth, leftPadding);
         }
-        
+
         std::cout << std::string(leftPadding, ' ') << "╠" << repeatStr("═", boxWidth - 2) << "╣" << std::endl;
-        
+
         std::string hint = "Left/Right to change page | Enter to return";
         printBoxLine(hint, boxWidth, leftPadding);
-        
+
         std::cout << std::string(leftPadding, ' ') << "╚" << repeatStr("═", boxWidth - 2) << "╝" << std::endl;
-        
+
         int input = _getch();
         if (input == 224 || input == 27) {
             int arrow = _getch();

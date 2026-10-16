@@ -1,12 +1,19 @@
 #pragma once
 #include <string>
 
+const int STARTING_DEBT = 100000;
+const std::string GAME_VERSION = "V1.2";
+
 extern int totalChips;
 extern int totalDebt;
 extern bool hasLuckyCharm;
 extern bool hasLuckyStreak;
 extern bool hasInsurancePolicy;
+extern bool hasHighRollerChip;
+extern bool hasDebtCollectorsCut;
 extern int cardCounterCount;
+extern int stackedDeckCount;
+extern int mulliganCount;
 extern int housesMercyCount;
 extern int gamesPlayed;
 extern int gamesWon;
@@ -19,6 +26,7 @@ extern int longestWinStreak;
 extern int longestLossStreak;
 extern int biggestWin;
 extern int biggestLoss;
+extern int biggestBet;
 extern int totalChipsWon;
 extern int totalChipsLost;
 extern int totalWagered;
@@ -52,6 +60,15 @@ extern bool ach_twiceAsNice;
 extern bool ach_bust;
 extern bool ach_houseAlwaysWins;
 extern bool ach_debtFree;
+extern bool ach_shopper;
+extern bool ach_firstPayment;
+extern bool ach_almostFree;
+extern bool ach_halfway;
+extern bool ach_bailout;
+extern bool ach_dealersBane;
+extern bool ach_patience;
+extern bool ach_whale;
+extern bool ach_completionist;
 
 void saveGame();
 void loadGame();

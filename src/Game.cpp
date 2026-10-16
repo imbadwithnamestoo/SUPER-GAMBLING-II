@@ -284,6 +284,7 @@ void playBlackjackGame() {
                 totalChips = 250;
                 totalDebt += 25000;
             }
+            if (!hasAchievement("bailout")) unlockAchievement("bailout");
             saveGame();
 
             std::cout << std::string(leftPadding, ' ') << "╔" << repeatStr("═", boxWidth - 2) << "╗" << std::endl;
@@ -328,6 +329,8 @@ void playBlackjackGame() {
         return;
     }
     
+    if (currentBet > biggestBet) biggestBet = currentBet;
+    
     flushInput();
     
     totalChips -= currentBet;
@@ -336,6 +339,7 @@ void playBlackjackGame() {
         allInsMade++;
         if (!hasAchievement("all_in")) unlockAchievement("all_in");
     }
+    if (totalWagered >= 1000000 && !hasAchievement("whale")) unlockAchievement("whale");
     saveGame();
 
     bool isAllIn = (currentBet == maxBet);
@@ -362,6 +366,9 @@ void playBlackjackGame() {
     int boxWidth = 0;
     int leftPadding = 0;
     bool revealDealer = false;
+    bool stackedDeckUsedThisHand = false;
+    bool mulliganUsedThisHand = false;
+    bool canMulligan = false;
 
     while (true) {
         printBlackjackUI(playerHand, dealerHand, dealerDialogue, !revealDealer, false);
@@ -437,11 +444,24 @@ void playBlackjackGame() {
                 dealCardBiased(deck, playerHand);
                 dealerDialogue = "Taking another card? Bold move.";
                 selectedOption = 1;
+                if (calculateScore(playerHand) <= 21) {
+                    canMulligan = true;
+                } else {
+                    canMulligan = false;
+                }
             } else if (selectedOption == 2) {
                 dealerDialogue = "Standing? Let's see if it pays off.";
                 break;
             } else if (selectedOption == 3) {
-                showItemsMenu(boxWidth, leftPadding, revealDealer, cardCounterCount);
+                int itemUsed = showItemsMenu(boxWidth, leftPadding, revealDealer, cardCounterCount, stackedDeckCount, stackedDeckUsedThisHand, mulliganCount, canMulligan, mulliganUsedThisHand);
+                if (itemUsed == 2) {
+                    playerHand.push_back({"★", "1", 1});
+                    stackedDeckUsedThisHand = true;
+                } else if (itemUsed == 3 && canMulligan && !playerHand.empty()) {
+                    playerHand.pop_back();
+                    canMulligan = false;
+                    dealerDialogue = "Mulligan used. Your move.";
+                }
                 selectedOption = 1;
             }
         }
@@ -451,6 +471,7 @@ void playBlackjackGame() {
     gamesPlayed++;
     
     if (!hasAchievement("first_steps")) unlockAchievement("first_steps");
+    if (gamesPlayed >= 100 && !hasAchievement("patience")) unlockAchievement("patience");
     
     if (isBlackjack(playerHand)) {
         blackjacksHit++;
@@ -515,6 +536,7 @@ void playBlackjackGame() {
     if (dealerScore > 21) {
         gamesWon++;
         dealerBusts++;
+        if (dealerBusts >= 50 && !hasAchievement("dealers_bane")) unlockAchievement("dealers_bane");
         currentWinStreak++;
         currentLossStreak = 0;
         if (currentWinStreak > longestWinStreak) longestWinStreak = currentWinStreak;
@@ -531,7 +553,9 @@ void playBlackjackGame() {
         } else {
             dealerDialogue = getDealerBustLine(hasBeatenGame);
         }
-        int winnings = (currentBet * 5 + 1) / 2;
+        
+        bool highRoller = hasHighRollerChip && currentBet * 10 >= maxBet * 9;
+        int winnings = highRoller ? currentBet * 3 : (currentBet * 5 + 1) / 2;
         if (hasLuckyCharm) winnings += winnings / 10;
         if (hasLuckyStreak) {
             int streakBonus = std::min(currentWinStreak, 5) * 10;
@@ -567,7 +591,9 @@ void playBlackjackGame() {
         } else {
             dealerDialogue = getWinLine(firstWin, isHugeBet, hasBeatenGame);
         }
-        int winnings = currentBet * 2;
+        
+        bool highRoller = hasHighRollerChip && currentBet * 10 >= maxBet * 9;
+        int winnings = highRoller ? currentBet * 3 : currentBet * 2;
         if (hasLuckyCharm) winnings += winnings / 10;
         if (hasLuckyStreak) {
             int streakBonus = std::min(currentWinStreak, 5) * 10;

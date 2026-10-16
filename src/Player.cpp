@@ -4,11 +4,15 @@
 #include <sstream>
 
 int totalChips = 250;
-int totalDebt = 100000;
+int totalDebt = STARTING_DEBT;
 bool hasLuckyCharm = false;
 bool hasLuckyStreak = false;
 bool hasInsurancePolicy = false;
+bool hasHighRollerChip = false;
+bool hasDebtCollectorsCut = false;
 int cardCounterCount = 0;
+int stackedDeckCount = 0;
+int mulliganCount = 0;
 int housesMercyCount = 0;
 int gamesPlayed = 0;
 int gamesWon = 0;
@@ -21,6 +25,7 @@ int longestWinStreak = 0;
 int longestLossStreak = 0;
 int biggestWin = 0;
 int biggestLoss = 0;
+int biggestBet = 0;
 int totalChipsWon = 0;
 int totalChipsLost = 0;
 int totalWagered = 0;
@@ -54,6 +59,15 @@ bool ach_twiceAsNice = false;
 bool ach_bust = false;
 bool ach_houseAlwaysWins = false;
 bool ach_debtFree = false;
+bool ach_shopper = false;
+bool ach_firstPayment = false;
+bool ach_almostFree = false;
+bool ach_halfway = false;
+bool ach_bailout = false;
+bool ach_dealersBane = false;
+bool ach_patience = false;
+bool ach_whale = false;
+bool ach_completionist = false;
 
 static const bool DISABLE_SAVE_ENCRYPTION = false;
 static const std::string SAVE_KEY = "SuperGamblingII";
@@ -87,7 +101,27 @@ bool hasAchievement(const std::string& id) {
     if (id == "bust") return ach_bust;
     if (id == "house_always_wins") return ach_houseAlwaysWins;
     if (id == "debt_free") return ach_debtFree;
+    if (id == "shopper") return ach_shopper;
+    if (id == "first_payment") return ach_firstPayment;
+    if (id == "almost_free") return ach_almostFree;
+    if (id == "halfway") return ach_halfway;
+    if (id == "bailout") return ach_bailout;
+    if (id == "dealers_bane") return ach_dealersBane;
+    if (id == "patience") return ach_patience;
+    if (id == "whale") return ach_whale;
+    if (id == "completionist") return ach_completionist;
     return false;
+}
+
+bool allAchievementsUnlocked() {
+    return ach_firstSteps && ach_firstWin && ach_firstLoss && ach_firstPush &&
+           ach_onARoll && ach_unstoppable && ach_houseWatching &&
+           ach_roughNight && ach_rockBottom &&
+           ach_pocketChange && ach_comfortable && ach_highRoller && ach_millionaire &&
+           ach_allIn && ach_yolo && ach_twentyOne && ach_twiceAsNice && ach_bust &&
+           ach_houseAlwaysWins && ach_debtFree &&
+           ach_shopper && ach_firstPayment && ach_almostFree && ach_halfway &&
+           ach_bailout && ach_dealersBane && ach_patience && ach_whale;
 }
 
 void unlockAchievement(const std::string& id) {
@@ -111,6 +145,19 @@ void unlockAchievement(const std::string& id) {
     else if (id == "bust") ach_bust = true;
     else if (id == "house_always_wins") ach_houseAlwaysWins = true;
     else if (id == "debt_free") ach_debtFree = true;
+    else if (id == "shopper") ach_shopper = true;
+    else if (id == "first_payment") ach_firstPayment = true;
+    else if (id == "almost_free") ach_almostFree = true;
+    else if (id == "halfway") ach_halfway = true;
+    else if (id == "bailout") ach_bailout = true;
+    else if (id == "dealers_bane") ach_dealersBane = true;
+    else if (id == "patience") ach_patience = true;
+    else if (id == "whale") ach_whale = true;
+    else if (id == "completionist") ach_completionist = true;
+
+    if (id != "completionist" && !ach_completionist && allAchievementsUnlocked()) {
+        ach_completionist = true;
+    }
 }
 
 void saveGame() {
@@ -120,7 +167,11 @@ void saveGame() {
     plain << hasLuckyCharm << "\n";
     plain << hasLuckyStreak << "\n";
     plain << hasInsurancePolicy << "\n";
+    plain << hasHighRollerChip << "\n";
+    plain << hasDebtCollectorsCut << "\n";
     plain << cardCounterCount << "\n";
+    plain << stackedDeckCount << "\n";
+    plain << mulliganCount << "\n";
     plain << housesMercyCount << "\n";
     plain << gamesPlayed << "\n";
     plain << gamesWon << "\n";
@@ -132,6 +183,7 @@ void saveGame() {
     plain << longestLossStreak << "\n";
     plain << biggestWin << "\n";
     plain << biggestLoss << "\n";
+    plain << biggestBet << "\n";
     plain << totalChipsWon << "\n";
     plain << totalChipsLost << "\n";
     plain << totalWagered << "\n";
@@ -162,6 +214,15 @@ void saveGame() {
     plain << ach_bust << "\n";
     plain << ach_houseAlwaysWins << "\n";
     plain << ach_debtFree << "\n";
+    plain << ach_shopper << "\n";
+    plain << ach_firstPayment << "\n";
+    plain << ach_almostFree << "\n";
+    plain << ach_halfway << "\n";
+    plain << ach_bailout << "\n";
+    plain << ach_dealersBane << "\n";
+    plain << ach_patience << "\n";
+    plain << ach_whale << "\n";
+    plain << ach_completionist << "\n";
     plain << playerName << "\n";
 
     std::string data = DISABLE_SAVE_ENCRYPTION ? plain.str() : xorCipher(plain.str(), SAVE_KEY);
@@ -188,7 +249,11 @@ void loadGame() {
         stream >> hasLuckyCharm;
         stream >> hasLuckyStreak;
         stream >> hasInsurancePolicy;
+        stream >> hasHighRollerChip;
+        stream >> hasDebtCollectorsCut;
         stream >> cardCounterCount;
+        stream >> stackedDeckCount;
+        stream >> mulliganCount;
         stream >> housesMercyCount;
         stream >> gamesPlayed;
         stream >> gamesWon;
@@ -200,6 +265,7 @@ void loadGame() {
         stream >> longestLossStreak;
         stream >> biggestWin;
         stream >> biggestLoss;
+        stream >> biggestBet;
         stream >> totalChipsWon;
         stream >> totalChipsLost;
         stream >> totalWagered;
@@ -230,6 +296,15 @@ void loadGame() {
         stream >> ach_bust;
         stream >> ach_houseAlwaysWins;
         stream >> ach_debtFree;
+        stream >> ach_shopper;
+        stream >> ach_firstPayment;
+        stream >> ach_almostFree;
+        stream >> ach_halfway;
+        stream >> ach_bailout;
+        stream >> ach_dealersBane;
+        stream >> ach_patience;
+        stream >> ach_whale;
+        stream >> ach_completionist;
         stream >> playerName;
     }
 }
