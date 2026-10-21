@@ -124,6 +124,67 @@ void printBlackjackUI(const std::vector<Card>& playerHand, const std::vector<Car
     }
 }
 
+void printItemDescription(int itemId, int boxWidth, int leftPadding) {
+    if (itemId == 1) {
+        printBoxLine("Lucky Charm", boxWidth, leftPadding);
+        printBoxLine("Type: Passive", boxWidth, leftPadding);
+        printBoxLine("Effect: +10% bonus on all wins", boxWidth, leftPadding);
+    } else if (itemId == 2) {
+        printBoxLine("Lucky Streak", boxWidth, leftPadding);
+        printBoxLine("Type: Passive", boxWidth, leftPadding);
+        printBoxLine("Effect: +10% per win streak", boxWidth, leftPadding);
+        printBoxLine("Cap: +50% (5 wins)", boxWidth, leftPadding);
+        printBoxLine("Resets on loss or push", boxWidth, leftPadding);
+    } else if (itemId == 3) {
+        printBoxLine("Card Counter", boxWidth, leftPadding);
+        printBoxLine("Type: One-time", boxWidth, leftPadding);
+        printBoxLine("Effect: Reveal dealer's hidden card", boxWidth, leftPadding);
+        printBoxLine("Owned: x" + std::to_string(cardCounterCount) + " / 3", boxWidth, leftPadding);
+    } else if (itemId == 4) {
+        printBoxLine("Insurance Policy", boxWidth, leftPadding);
+        printBoxLine("Type: Passive", boxWidth, leftPadding);
+        printBoxLine("Effect: Refund 10% of lost bets", boxWidth, leftPadding);
+    } else if (itemId == 5) {
+        printBoxLine("High Roller's Chip", boxWidth, leftPadding);
+        printBoxLine("Type: Passive", boxWidth, leftPadding);
+        printBoxLine("Effect: Betting 90%+ of stack", boxWidth, leftPadding);
+        printBoxLine("        pays 3x instead of 2x", boxWidth, leftPadding);
+    } else if (itemId == 6) {
+        printBoxLine("Debt Collector's Cut", boxWidth, leftPadding);
+        printBoxLine("Type: Passive", boxWidth, leftPadding);
+        printBoxLine("Effect: Debt payments are", boxWidth, leftPadding);
+        printBoxLine("        10% more effective", boxWidth, leftPadding);
+    } else if (itemId == 7) {
+        printBoxLine("Stacked Deck", boxWidth, leftPadding);
+        printBoxLine("Type: One-time", boxWidth, leftPadding);
+        printBoxLine("Effect: Add a +1 card to your hand", boxWidth, leftPadding);
+        printBoxLine("Limit: Once per hand", boxWidth, leftPadding);
+        printBoxLine("Owned: x" + std::to_string(stackedDeckCount) + " / 3", boxWidth, leftPadding);
+    } else if (itemId == 8) {
+        printBoxLine("Mulligan", boxWidth, leftPadding);
+        printBoxLine("Type: One-time", boxWidth, leftPadding);
+        printBoxLine("Effect: Redraw your last hit", boxWidth, leftPadding);
+        printBoxLine("Limit: Once per hand", boxWidth, leftPadding);
+        printBoxLine("Owned: x" + std::to_string(mulliganCount) + " / 3", boxWidth, leftPadding);
+    } else if (itemId == 9) {
+        printBoxLine("House's Mercy", boxWidth, leftPadding);
+        printBoxLine("Type: One-time", boxWidth, leftPadding);
+        printBoxLine("Effect: Survive bankruptcy once", boxWidth, leftPadding);
+        printBoxLine("+250 Chips, +25000 Debt", boxWidth, leftPadding);
+        printBoxLine("Owned: x" + std::to_string(housesMercyCount) + " / 3", boxWidth, leftPadding);
+    } else if (itemId == 10) {
+        printBoxLine("The Dealer's Cut " + T_PRICE + "★" + T_RESET, boxWidth, leftPadding);
+        printBoxLine("Type: Passive (P5 Reward)", boxWidth, leftPadding);
+        printBoxLine("Effect: Dealer card is always visible", boxWidth, leftPadding);
+        printBoxLine("        +25% bonus on all wins", boxWidth, leftPadding);
+    } else if (itemId == 11) {
+        printBoxLine("The IOU " + T_PRICE + "★" + T_RESET, boxWidth, leftPadding);
+        printBoxLine("Type: One-time (P5 Reward)", boxWidth, leftPadding);
+        printBoxLine("Effect: Instantly win the current hand", boxWidth, leftPadding);
+        printBoxLine("Owned: x" + std::to_string(iouCount), boxWidth, leftPadding);
+    }
+}
+
 int showItemsMenu(int boxWidth, int leftPadding, bool& revealDealer, int& cardCounterRef, int& stackedDeckRef, bool& stackedDeckUsedThisHand, int& mulliganRef, bool canMulligan, bool& mulliganUsedThisHand) {
     bool inItems = true;
     int subSelected = 1;
@@ -165,6 +226,10 @@ int showItemsMenu(int boxWidth, int leftPadding, bool& revealDealer, int& cardCo
                 items.push_back("Mulligan [Use] x" + std::to_string(mulliganRef));
             }
             itemIds.push_back(3);
+        }
+        if (iouCount > 0) {
+            items.push_back("The IOU [Use] " + T_PRICE + "★" + T_RESET);
+            itemIds.push_back(4);
         }
         items.push_back("Back");
         itemIds.push_back(0);
@@ -239,6 +304,11 @@ int showItemsMenu(int boxWidth, int leftPadding, bool& revealDealer, int& cardCo
                 mulliganUsedThisHand = true;
                 saveGame();
                 itemUsed = 3;
+                inItems = false;
+            } else if (chosenId == 4 && iouCount > 0) {
+                iouCount--;
+                saveGame();
+                itemUsed = 4;
                 inItems = false;
             }
         }

@@ -180,17 +180,20 @@ int placeBet(int maxBet) {
 bool playEndingSequence() {
     clear();
     int termWidth = getTerminalWidth();
-    int boxWidth = std::min(60, termWidth - 4);
-    int leftPadding = (termWidth - boxWidth) / 2;
+    
+    std::vector<std::string> lines = getEndingSequence(prestigeLevel);
 
-    std::vector<std::string> lines = {
-        "Well.",
-        "Look at that.",
-        "Most people don't come back from a debt like yours.",
-        "They disappear. Or worse.",
-        "But you? You sat down. You played. You paid.",
-        "Huh."
-    };
+    int maxLineLen = 0;
+    for (const auto& line : lines) {
+        int len = visibleLength(line);
+        if (len > maxLineLen) maxLineLen = len;
+    }
+    
+    int boxWidth = std::min(maxLineLen + 8, termWidth - 4);
+    if (boxWidth < 40) boxWidth = 40;
+    
+    int leftPadding = (termWidth - boxWidth) / 2;
+    if (leftPadding < 0) leftPadding = 0;
 
     for (const auto& line : lines) {
         clear();
@@ -220,6 +223,39 @@ bool playEndingSequence() {
     
     std::cout << std::string(leftPadding, ' ') << "Press Enter to continue...";
     _getch();
+
+    if (prestigeLevel >= 5) {
+        iouCount++;
+        if (!hasDealersCut) {
+            hasDealersCut = true;
+        }
+        saveGame();
+
+        clear();
+        resetCursor();
+        std::cout << std::string(leftPadding, ' ') << "╔" << repeatStr("═", boxWidth - 2) << "╗" << std::endl;
+        std::cout << std::string(leftPadding, ' ') << "║" << std::string(boxWidth - 2, ' ') << "║" << std::endl;
+        printBoxLine(T_WIN + "You received: The IOU " + T_PRICE + "★" + T_RESET, boxWidth, leftPadding);
+        printBoxLine(T_WIN + "You received: The Dealer's Cut " + T_PRICE + "★" + T_RESET, boxWidth, leftPadding);
+        std::cout << std::string(leftPadding, ' ') << "║" << std::string(boxWidth - 2, ' ') << "║" << std::endl;
+        printBoxLine(T_INFO + "A marker. For old times' sake." + T_RESET, boxWidth, leftPadding);
+        printBoxLine(T_INFO + "Don't spend it all at once." + T_RESET, boxWidth, leftPadding);
+        std::cout << std::string(leftPadding, ' ') << "║" << std::string(boxWidth - 2, ' ') << "║" << std::endl;
+        std::cout << std::string(leftPadding, ' ') << "╚" << repeatStr("═", boxWidth - 2) << "╝" << std::endl;
+        std::cout << std::string(leftPadding, ' ') << "Press Enter to continue...";
+        _getch();
+
+        clear();
+        resetCursor();
+        std::cout << std::string(leftPadding, ' ') << "╔" << repeatStr("═", boxWidth - 2) << "╗" << std::endl;
+        std::cout << std::string(leftPadding, ' ') << "║" << std::string(boxWidth - 2, ' ') << "║" << std::endl;
+        printBoxLine(T_INFO + "Come back anytime. You always do." + T_RESET, boxWidth, leftPadding);
+        std::cout << std::string(leftPadding, ' ') << "║" << std::string(boxWidth - 2, ' ') << "║" << std::endl;
+        std::cout << std::string(leftPadding, ' ') << "╚" << repeatStr("═", boxWidth - 2) << "╝" << std::endl;
+        
+        std::cout << std::string(leftPadding, ' ') << "Press Enter to continue...";
+        _getch();
+    }
 
     if (playerName.empty()) {
         clear();
@@ -262,10 +298,13 @@ bool playEndingSequence() {
 void playBlackjackGame() {
     clear();
 
-    if (totalDebt <= 0 && !hasBeatenGame) {
+    if (totalDebt <= 0 && !prestigeReady) {
         playEndingSequence();
-        hasBeatenGame = true;
-        if (!hasAchievement("debt_free")) unlockAchievement("debt_free");
+        if (!hasBeatenGame) {
+            hasBeatenGame = true;
+            if (!hasAchievement("debt_free")) unlockAchievement("debt_free");
+        }
+        prestigeReady = true;
         saveGame();
         return;
     }
@@ -320,7 +359,7 @@ void playBlackjackGame() {
         std::cout << std::string(leftPadding, ' ') << "Press Enter to continue...";
         _getch();
         
-        std::remove("save.txt");
+        std::remove("save.sav");
         std::exit(0);
     }
     
@@ -360,12 +399,19 @@ void playBlackjackGame() {
 
     flushInput();
 
-    std::string dealerDialogue = getOpeningLine(isAllIn, isMinBet, isTwoBet, hasBeatenGame);
+    bool itemsUsedThisHand = false;
+    bool instantWin = false;
+
+    if (isBlackjack(playerHand) && handsSincePrestige == 1) {
+        if (!hasAchievement("perfect_blackjack")) unlockAchievement("perfect_blackjack");
+    }
+
+    std::string dealerDialogue = getOpeningLine(isAllIn, isMinBet, isTwoBet, hasBeatenGame, prestigeLevel);
 
     int selectedOption = 1;
     int boxWidth = 0;
     int leftPadding = 0;
-    bool revealDealer = false;
+    bool revealDealer = hasDealersCut;
     bool stackedDeckUsedThisHand = false;
     bool mulliganUsedThisHand = false;
     bool canMulligan = false;
@@ -375,7 +421,7 @@ void playBlackjackGame() {
 
         int playerScore = calculateScore(playerHand);
 
-        if (playerScore >= 21) {
+        if (playerScore >= 21 || instantWin) {
             break;
         }
 
@@ -454,13 +500,21 @@ void playBlackjackGame() {
                 break;
             } else if (selectedOption == 3) {
                 int itemUsed = showItemsMenu(boxWidth, leftPadding, revealDealer, cardCounterCount, stackedDeckCount, stackedDeckUsedThisHand, mulliganCount, canMulligan, mulliganUsedThisHand);
-                if (itemUsed == 2) {
+                if (itemUsed == 1) {
+                    itemsUsedThisHand = true;
+                } else if (itemUsed == 2) {
                     playerHand.push_back({"★", "1", 1});
                     stackedDeckUsedThisHand = true;
+                    itemsUsedThisHand = true;
                 } else if (itemUsed == 3 && canMulligan && !playerHand.empty()) {
                     playerHand.pop_back();
                     canMulligan = false;
                     dealerDialogue = "Mulligan used. Your move.";
+                    itemsUsedThisHand = true;
+                } else if (itemUsed == 4) {
+                    instantWin = true;
+                    dealerDialogue = "You're cashing in the IOU. The house honors its debts.";
+                    itemsUsedThisHand = true;
                 }
                 selectedOption = 1;
             }
@@ -469,8 +523,10 @@ void playBlackjackGame() {
 
     int playerScore = calculateScore(playerHand);
     gamesPlayed++;
+    handsSincePrestige++;
     
     if (!hasAchievement("first_steps")) unlockAchievement("first_steps");
+    if (gamesPlayed >= 10 && !hasAchievement("gambler")) unlockAchievement("gambler");
     if (gamesPlayed >= 100 && !hasAchievement("patience")) unlockAchievement("patience");
     
     if (isBlackjack(playerHand)) {
@@ -479,7 +535,31 @@ void playBlackjackGame() {
         if (blackjacksHit >= 10 && !hasAchievement("twice_as_nice")) unlockAchievement("twice_as_nice");
     }
 
-    if (playerScore > 21) {
+    if (instantWin) {
+        dealerDialogue = "The IOU is honored. The house pays.";
+        gamesWon++;
+        currentWinStreak++;
+        currentLossStreak = 0;
+        
+        bool highRoller = hasHighRollerChip && currentBet * 10 >= maxBet * 9;
+        int winnings = highRoller ? currentBet * 3 : currentBet * 2;
+        if (hasLuckyCharm) winnings += winnings / 10;
+        if (hasLuckyStreak) {
+            int streakBonus = std::min(currentWinStreak, 5) * 10;
+            winnings += winnings * streakBonus / 100;
+        }
+        if (hasDealersCut) winnings += winnings / 4;
+        
+        totalChips += winnings;
+        totalChipsWon += (winnings - currentBet);
+        if ((winnings - currentBet) > biggestWin) biggestWin = winnings - currentBet;
+        if (totalChips > highestChipsEver) highestChipsEver = totalChips;
+        
+        if (!itemsUsedThisHand && !hasAchievement("untouchable")) unlockAchievement("untouchable");
+        if (isAllIn && prestigeLevel >= 3 && !hasAchievement("high_stakes")) unlockAchievement("high_stakes");
+        
+        saveGame();
+    } else if (playerScore > 21) {
         gamesLost++;
         playerBusts++;
         currentLossStreak++;
@@ -487,6 +567,7 @@ void playBlackjackGame() {
         if (currentLossStreak > longestLossStreak) longestLossStreak = currentLossStreak;
         
         if (!hasAchievement("bust")) unlockAchievement("bust");
+        if (playerScore == 22 && !hasAchievement("snake_eyes")) unlockAchievement("snake_eyes");
         if (!hasAchievement("first_loss")) unlockAchievement("first_loss");
         if (currentLossStreak >= 5 && !hasAchievement("rough_night")) unlockAchievement("rough_night");
         if (currentLossStreak >= 10 && !hasAchievement("rock_bottom")) unlockAchievement("rock_bottom");
@@ -520,20 +601,22 @@ void playBlackjackGame() {
         return;
     }
 
-    dealerDialogue = "My turn. Let's see how close I can get.";
-    printBlackjackUI(playerHand, dealerHand, dealerDialogue, false, false);
-    wait(1000);
-
-    while (calculateScore(dealerHand) < 16) {
-        dealerDialogue = "Dealer hits...";
-        dealCard(deck, dealerHand);
+    if (!instantWin) {
+        dealerDialogue = "My turn. Let's see how close I can get.";
         printBlackjackUI(playerHand, dealerHand, dealerDialogue, false, false);
         wait(1000);
+
+        while (calculateScore(dealerHand) < 16) {
+            dealerDialogue = "Dealer hits...";
+            dealCard(deck, dealerHand);
+            printBlackjackUI(playerHand, dealerHand, dealerDialogue, false, false);
+            wait(1000);
+        }
     }
 
     int dealerScore = calculateScore(dealerHand);
 
-    if (dealerScore > 21) {
+    if (instantWin || dealerScore > 21) {
         gamesWon++;
         dealerBusts++;
         if (dealerBusts >= 50 && !hasAchievement("dealers_bane")) unlockAchievement("dealers_bane");
@@ -547,6 +630,8 @@ void playBlackjackGame() {
         if (currentWinStreak >= 20 && !hasAchievement("house_watching")) unlockAchievement("house_watching");
         
         if (isAllIn && !hasAchievement("yolo")) unlockAchievement("yolo");
+        if (!itemsUsedThisHand && !hasAchievement("untouchable")) unlockAchievement("untouchable");
+        if (isAllIn && prestigeLevel >= 3 && !hasAchievement("high_stakes")) unlockAchievement("high_stakes");
         
         if (isAllIn) {
             dealerDialogue = getAllInWinLine(hasBeatenGame);
@@ -561,6 +646,8 @@ void playBlackjackGame() {
             int streakBonus = std::min(currentWinStreak, 5) * 10;
             winnings += winnings * streakBonus / 100;
         }
+        if (hasDealersCut) winnings += winnings / 4;
+        
         totalChips += winnings;
         totalChipsWon += (winnings - currentBet);
         if ((winnings - currentBet) > biggestWin) biggestWin = winnings - currentBet;
@@ -584,6 +671,8 @@ void playBlackjackGame() {
         if (currentWinStreak >= 20 && !hasAchievement("house_watching")) unlockAchievement("house_watching");
         
         if (isAllIn && !hasAchievement("yolo")) unlockAchievement("yolo");
+        if (!itemsUsedThisHand && !hasAchievement("untouchable")) unlockAchievement("untouchable");
+        if (isAllIn && prestigeLevel >= 3 && !hasAchievement("high_stakes")) unlockAchievement("high_stakes");
         
         bool firstWin = (gamesWon == 1);
         if (isAllIn) {
@@ -599,6 +688,8 @@ void playBlackjackGame() {
             int streakBonus = std::min(currentWinStreak, 5) * 10;
             winnings += winnings * streakBonus / 100;
         }
+        if (hasDealersCut) winnings += winnings / 4;
+        
         totalChips += winnings;
         totalChipsWon += (winnings - currentBet);
         if ((winnings - currentBet) > biggestWin) biggestWin = winnings - currentBet;

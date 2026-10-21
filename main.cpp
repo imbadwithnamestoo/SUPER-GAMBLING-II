@@ -10,6 +10,7 @@
 #include "src/Shop.h"
 #include "src/Profile.h"
 #include "src/Achievements.h"
+#include "src/Prestige.h"
 #include "src/Player.h"
 #include "src/Utils.h"
 
@@ -46,13 +47,21 @@ void showIntro() {
     _getch();
 }
 
+static std::string headerStars() {
+    std::string row;
+    for (int i = 0; i < prestigeLevel; ++i) {
+        row += T_PRICE + "★" + T_RESET;
+    }
+    return row;
+}
+
 int main() {
     clear();
     flushInput();
     std::srand(std::time(0));
     
     bool isNewGame = false;
-    std::ifstream checkFile("save.txt");
+    std::ifstream checkFile("save.sav");
     if (checkFile.is_open()) {
         checkFile.close();
         loadGame();
@@ -69,6 +78,22 @@ int main() {
     while (true) {
         clear();
         bool choiceMade = false;
+
+        std::vector<std::string> options;
+        options.push_back("Start");
+        options.push_back("Black Market");
+        options.push_back("Profile");
+        options.push_back("Achievements");
+        if (hasBeatenGame) {
+            options.push_back("Prestige");
+        }
+        options.push_back("Quit");
+
+        int optionCount = static_cast<int>(options.size());
+
+        if (selected < 1) selected = 1;
+        if (selected > optionCount) selected = optionCount;
+
         while (!choiceMade) {
             resetCursor();
             int termWidth = getTerminalWidth();
@@ -81,8 +106,30 @@ int main() {
             printBoxLine(T_TITLE + title + T_RESET, boxWidth, leftPadding);
 
             if (hasBeatenGame && !playerName.empty()) {
-                std::string stats = " " + playerName + " | Chips: " + T_PRICE + formatNumber(totalChips) + T_RESET + " ";
-                printBoxLine(stats, boxWidth, leftPadding);
+                std::string stars = headerStars();
+                std::string namePart;
+                if (!stars.empty()) {
+                    namePart = " " + T_SPECIAL + playerName + T_RESET + " " + stars + " ";
+                } else {
+                    namePart = " " + T_SPECIAL + playerName + T_RESET + " ";
+                }
+
+                if (totalDebt > 0) {
+                    printBoxLine(namePart, boxWidth, leftPadding);
+                    std::string moneyLine = " Chips: " + T_PRICE + formatNumber(totalChips) + T_RESET + " | Debt: " + T_LOSS + formatNumber(totalDebt) + T_RESET + " ";
+                    printBoxLine(moneyLine, boxWidth, leftPadding);
+                } else {
+                    std::string combined;
+                    if (!stars.empty()) {
+                        combined = T_SPECIAL + playerName + T_RESET + " " + stars + " | Chips: " + T_PRICE + formatNumber(totalChips) + T_RESET;
+                        for (int i = 0; i < prestigeLevel; ++i) {
+                            combined += " "; // Pad for the double-width star
+                        }
+                    } else {
+                        combined = T_SPECIAL + playerName + T_RESET + " | Chips: " + T_PRICE + formatNumber(totalChips) + T_RESET;
+                    }
+                    printBoxLine(combined, boxWidth, leftPadding);
+                }
             } else {
                 std::string chipsDisplay = formatNumber(totalChips);
                 std::string debtDisplay = formatNumber(totalDebt);
@@ -92,14 +139,6 @@ int main() {
 
             std::cout << std::string(leftPadding, ' ') << "╠" << repeatStr("═", boxWidth - 2) << "╣" << std::endl;
 
-            std::vector<std::string> options = {
-                "Start",
-                "Black Market",
-                "Profile",
-                "Achievements",
-                "Quit"
-            };
-
             int innerWidth = boxWidth - 2;
 
             for (size_t i = 0; i < options.size(); ++i) {
@@ -107,7 +146,7 @@ int main() {
                 int textLen = visibleLength(options[i]);
 
                 if (selectedOption) {
-                    std::string color = (i == 4) ? T_LOSS : T_WIN;
+                    std::string color = (options[i] == "Quit") ? T_LOSS : T_WIN;
                     std::string item = color + "► " + options[i] + " ◄" + T_RESET;
                     int itemLen = visibleLength(item);
                     int leftSpace = (innerWidth - itemLen) / 2;
@@ -147,24 +186,30 @@ int main() {
                 }
                 if (arrow == 72 || arrow == 'A') {
                     if (selected > 1) selected--;
-                    else selected = 5;
+                    else selected = optionCount;
                 } else if (arrow == 80 || arrow == 'B') {
-                    if (selected < 5) selected++;
+                    if (selected < optionCount) selected++;
                     else selected = 1;
                 }
             } else if (input == 13 || input == 10) {
                 choiceMade = true;
             }
         }
-        if (selected == 1) {
+
+        std::string choice = options[selected - 1];
+
+        if (choice == "Start") {
             playBlackjackGame();
-        } else if (selected == 2) {
+        } else if (choice == "Black Market") {
             openStore();
-        } else if (selected == 3) {
+        } else if (choice == "Profile") {
             viewProfile();
-        } else if (selected == 4) {
+        } else if (choice == "Achievements") {
             viewBadges();
-        } else if (selected == 5) {
+        } else if (choice == "Prestige") {
+            openPrestigeMenu();
+        } else if (choice == "Quit") {
+            saveGame();
             break;
         }
     }

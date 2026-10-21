@@ -68,6 +68,8 @@ void viewBadges() {
         {"first_win", "Beginner's Luck", "Win your first hand", hasAchievement("first_win")},
         {"first_loss", "Welcome to the Real Game", "Lose your first hand", hasAchievement("first_loss")},
         {"first_push", "Not a Total Loss", "Push your first hand", hasAchievement("first_push")},
+        {"gambler", "Gambler", "Play 10 hands", hasAchievement("gambler")},
+        {"patience", "Patience", "Play 100 hands", hasAchievement("patience")},
         {"on_a_roll", "On a Roll", "Win 5 hands in a row", hasAchievement("on_a_roll")},
         {"unstoppable", "Unstoppable", "Win 10 hands in a row", hasAchievement("unstoppable")},
         {"house_watching", "The House Is Watching", "Win 20 hands in a row", hasAchievement("house_watching")},
@@ -83,10 +85,19 @@ void viewBadges() {
         {"twenty_one", "Twenty-One", "Hit blackjack", hasAchievement("twenty_one")},
         {"twice_as_nice", "Twice as Nice", "Hit 10 blackjacks", hasAchievement("twice_as_nice")},
         {"bust", "Bust", "Go over 21", hasAchievement("bust")},
+        {"snake_eyes", "Snake Eyes", "Lose with exactly 22", hasAchievement("snake_eyes")},
+        {"untouchable", "Untouchable", "Win a hand without using items", hasAchievement("untouchable")},
+        {"perfect_blackjack", "Perfect Blackjack", "Blackjack on your first hand of a run", hasAchievement("perfect_blackjack")},
         {"dealers_bane", "Dealer's Bane", "Make the dealer bust 50 times", hasAchievement("dealers_bane")},
         {"house_always_wins", "House Always Wins", "Lose 100,000 chips total", hasAchievement("house_always_wins")},
         {"shopper", "Shopper", "Buy something from the Black Market", hasAchievement("shopper")},
-        {"patience", "Patience", "Play 100 hands", hasAchievement("patience")},
+        {"collector", "Collector", "Own every passive item at once", hasAchievement("collector")},
+        {"big_spender", "Big Spender", "Spend 50,000 chips in the Black Market", hasAchievement("big_spender")},
+        {"sold_everything", "Sold Everything", "Sell every last item you own", hasAchievement("sold_everything")},
+        {"rising_star", "Rising Star", "Reach Prestige 3", hasAchievement("rising_star")},
+        {"ascended", "Ascended", "Reach maximum prestige", hasAchievement("ascended")},
+        {"clean_slate", "Clean Slate", "Complete a prestige", hasAchievement("clean_slate")},
+        {"high_stakes", "High Stakes", "Win an all-in at Prestige 3+", hasAchievement("high_stakes")},
         {"completionist", "Completionist", "Unlock every other achievement", hasAchievement("completionist")}
     };
 
@@ -135,7 +146,7 @@ void viewBadges() {
 
             std::string line = "  " + check + " " + e.name;
 
-            int padLen = 30 - (int)e.name.length();
+            int padLen = 26 - (int)e.name.length();
             if (padLen < 1) padLen = 1;
             line += std::string(padLen, ' ');
             line += e.desc;

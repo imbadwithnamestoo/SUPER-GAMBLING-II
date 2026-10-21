@@ -9,6 +9,25 @@
 #include <algorithm>
 #include <cstdio>
 
+static int getNameChangeCost(int changeCount) {
+    switch (changeCount) {
+        case 0: return 500;
+        case 1: return 1000;
+        case 2: return 2500;
+        case 3: return 5000;
+        case 4: return 10000;
+        default: return 25000;
+    }
+}
+
+static std::string profileStars() {
+    std::string row;
+    for (int i = 0; i < prestigeLevel; ++i) {
+        row += T_PRICE + "★" + T_RESET;
+    }
+    return row;
+}
+
 void viewProfile() {
     clear();
     bool inProfile = true;
@@ -29,7 +48,12 @@ void viewProfile() {
         std::cout << std::string(leftPadding, ' ') << "╠" << repeatStr("═", boxWidth - 2) << "╣" << std::endl;
 
         if (hasBeatenGame && !playerName.empty()) {
-            printBoxLine("Name: " + T_SPECIAL + playerName + T_RESET, boxWidth, leftPadding);
+            std::string stars = profileStars();
+            if (!stars.empty()) {
+                printBoxLine("Name: " + T_SPECIAL + playerName + T_RESET + " " + stars, boxWidth, leftPadding);
+            } else {
+                printBoxLine("Name: " + T_SPECIAL + playerName + T_RESET, boxWidth, leftPadding);
+            }
         }
         printBoxLine("Chips: " + T_PRICE + formatNumber(totalChips) + T_RESET, boxWidth, leftPadding);
         printBoxLine("Debt: " + T_LOSS + formatNumber(totalDebt) + T_RESET, boxWidth, leftPadding);
@@ -171,6 +195,7 @@ void viewProfile() {
                     if (readInt(payment)) {
                         if (payment >= 1 && payment <= maxPayment) {
                             int debtBefore = totalDebt;
+                            int runStartDebt = getStartingDebt(prestigeLevel);
 
                             int effective = payment;
                             if (hasDebtCollectorsCut) effective = payment + payment / 10;
@@ -182,7 +207,7 @@ void viewProfile() {
 
                             if (!hasAchievement("first_payment")) unlockAchievement("first_payment");
                             if (totalDebt < 1000 && !hasAchievement("almost_free")) unlockAchievement("almost_free");
-                            if (debtBefore >= STARTING_DEBT / 2 && totalDebt < STARTING_DEBT / 2) {
+                            if (debtBefore >= runStartDebt / 2 && totalDebt < runStartDebt / 2) {
                                 if (!hasAchievement("halfway")) unlockAchievement("halfway");
                             }
 
@@ -214,55 +239,105 @@ void viewProfile() {
             } else if (selected == 2) {
                 clear();
                 resetCursor();
-                std::cout << std::string(leftPadding, ' ') << "╔" << repeatStr("═", boxWidth - 2) << "╗" << std::endl;
+                
+                bool inInventory = true;
+                int invSelected = 1;
+                
+                while (inInventory) {
+                    clear(); // <--- ADDED THIS
+                    resetCursor(); // <--- ADDED THIS
+                    
+                    std::vector<int> ownedIds;
+                    std::vector<std::string> ownedNames;
+                    
+                    if (hasLuckyCharm) { ownedIds.push_back(1); ownedNames.push_back("Lucky Charm"); }
+                    if (hasLuckyStreak) { ownedIds.push_back(2); ownedNames.push_back("Lucky Streak"); }
+                    if (cardCounterCount > 0) { ownedIds.push_back(3); ownedNames.push_back("Card Counter x" + std::to_string(cardCounterCount)); }
+                    if (hasInsurancePolicy) { ownedIds.push_back(4); ownedNames.push_back("Insurance Policy"); }
+                    if (hasHighRollerChip) { ownedIds.push_back(5); ownedNames.push_back("High Roller's Chip"); }
+                    if (hasDebtCollectorsCut) { ownedIds.push_back(6); ownedNames.push_back("Debt Collector's Cut"); }
+                    if (stackedDeckCount > 0) { ownedIds.push_back(7); ownedNames.push_back("Stacked Deck x" + std::to_string(stackedDeckCount)); }
+                    if (mulliganCount > 0) { ownedIds.push_back(8); ownedNames.push_back("Mulligan x" + std::to_string(mulliganCount)); }
+                    if (housesMercyCount > 0) { ownedIds.push_back(9); ownedNames.push_back("House's Mercy x" + std::to_string(housesMercyCount)); }
+                    if (hasDealersCut) { ownedIds.push_back(10); ownedNames.push_back("The Dealer's Cut " + T_PRICE + "★" + T_RESET); }
+                    if (iouCount > 0) { ownedIds.push_back(11); ownedNames.push_back("The IOU x" + std::to_string(iouCount) + " " + T_PRICE + "★" + T_RESET); }
+                    
+                    ownedIds.push_back(0);
+                    ownedNames.push_back("Return");
+                    
+                    std::cout << std::string(leftPadding, ' ') << "╔" << repeatStr("═", boxWidth - 2) << "╗" << std::endl;
+                    std::string invTitle = " INVENTORY ";
+                    printBoxLine(T_TITLE + invTitle + T_RESET, boxWidth, leftPadding);
+                    std::cout << std::string(leftPadding, ' ') << "╠" << repeatStr("═", boxWidth - 2) << "╣" << std::endl;
 
-                std::string invTitle = " INVENTORY ";
-                printBoxLine(T_TITLE + invTitle + T_RESET, boxWidth, leftPadding);
+                    if (ownedIds.size() == 1) {
+                        printBoxLine("No items owned.", boxWidth, leftPadding);
+                    } else {
+                        for (size_t i = 0; i < ownedNames.size(); ++i) {
+                            bool selectedOption = invSelected == static_cast<int>(i) + 1;
+                            int textLen = visibleLength(ownedNames[i]);
+                            
+                            if (selectedOption) {
+                                std::string color = (i == ownedNames.size() - 1) ? T_LOSS : T_WIN;
+                                std::string item = color + "► " + ownedNames[i] + " ◄" + T_RESET;
+                                int itemLen = visibleLength(item);
+                                int leftSpace = (innerWidth - itemLen) / 2;
+                                int rightSpace = innerWidth - itemLen - leftSpace;
+                                if (leftSpace < 0) leftSpace = 0;
+                                if (rightSpace < 0) rightSpace = 0;
+                                std::string displayText = repeatStr(" ", leftSpace) + item + repeatStr(" ", rightSpace);
+                                std::cout << std::string(leftPadding, ' ') << "║" << displayText << "║" << std::endl;
+                            } else {
+                                int leftSpace = (innerWidth - textLen) / 2;
+                                int rightSpace = innerWidth - textLen - leftSpace;
+                                if (leftSpace < 0) leftSpace = 0;
+                                if (rightSpace < 0) rightSpace = 0;
+                                std::string displayText = repeatStr(" ", leftSpace) + ownedNames[i] + repeatStr(" ", rightSpace);
+                                std::cout << std::string(leftPadding, ' ') << "║" << displayText << "║" << std::endl;
+                            }
+                        }
+                    }
+                    
+                    std::cout << std::string(leftPadding, ' ') << "╠" << repeatStr("═", boxWidth - 2) << "╣" << std::endl;
+                    std::string invHint = "Arrow keys to navigate | Enter to view details";
+                    printBoxLine(invHint, boxWidth, leftPadding);
+                    std::cout << std::string(leftPadding, ' ') << "╚" << repeatStr("═", boxWidth - 2) << "╝" << std::endl;
 
-                std::cout << std::string(leftPadding, ' ') << "╠" << repeatStr("═", boxWidth - 2) << "╣" << std::endl;
+                    int invInput = _getch();
+                    if (invInput == 224 || invInput == 27) {
+                        int arrow = _getch();
+                        if (invInput == 27 && arrow == 91) {
+                            arrow = _getch();
+                        }
+                        if (arrow == 72 || arrow == 'A') {
+                            if (invSelected > 1) invSelected--;
+                            else invSelected = ownedNames.size();
+                        } else if (arrow == 80 || arrow == 'B') {
+                            if (invSelected < static_cast<int>(ownedNames.size())) invSelected++;
+                            else invSelected = 1;
+                        }
+                    } else if (invInput == 13 || invInput == 10) {
+                        int chosenId = ownedIds[invSelected - 1];
+                        if (chosenId == 0) {
+                            inInventory = false;
+                        } else {
+                            clear();
+                            resetCursor();
+                            std::cout << std::string(leftPadding, ' ') << "╔" << repeatStr("═", boxWidth - 2) << "╗" << std::endl;
+                            std::string detailTitle = " ITEM DETAILS ";
+                            printBoxLine(T_TITLE + detailTitle + T_RESET, boxWidth, leftPadding);
+                            std::cout << std::string(leftPadding, ' ') << "╠" << repeatStr("═", boxWidth - 2) << "╣" << std::endl;
 
-                bool hasAnyItem = hasLuckyCharm || hasLuckyStreak || hasInsurancePolicy || hasHighRollerChip || hasDebtCollectorsCut || cardCounterCount > 0 || stackedDeckCount > 0 || mulliganCount > 0 || housesMercyCount > 0;
+                            printItemDescription(chosenId, boxWidth, leftPadding);
 
-                if (!hasAnyItem) {
-                    printBoxLine("No items owned.", boxWidth, leftPadding);
-                } else {
-                    if (hasLuckyCharm) {
-                        printBoxLine("Lucky Charm", boxWidth, leftPadding);
-                    }
-                    if (hasLuckyStreak) {
-                        printBoxLine("Lucky Streak", boxWidth, leftPadding);
-                    }
-                    if (cardCounterCount > 0) {
-                        printBoxLine("Card Counter x" + std::to_string(cardCounterCount), boxWidth, leftPadding);
-                    }
-                    if (hasInsurancePolicy) {
-                        printBoxLine("Insurance Policy", boxWidth, leftPadding);
-                    }
-                    if (hasHighRollerChip) {
-                        printBoxLine("High Roller's Chip", boxWidth, leftPadding);
-                    }
-                    if (hasDebtCollectorsCut) {
-                        printBoxLine("Debt Collector's Cut", boxWidth, leftPadding);
-                    }
-                    if (stackedDeckCount > 0) {
-                        printBoxLine("Stacked Deck x" + std::to_string(stackedDeckCount), boxWidth, leftPadding);
-                    }
-                    if (mulliganCount > 0) {
-                        printBoxLine("Mulligan x" + std::to_string(mulliganCount), boxWidth, leftPadding);
-                    }
-                    if (housesMercyCount > 0) {
-                        printBoxLine("House's Mercy x" + std::to_string(housesMercyCount), boxWidth, leftPadding);
+                            std::cout << std::string(leftPadding, ' ') << "╠" << repeatStr("═", boxWidth - 2) << "╣" << std::endl;
+                            std::string detailHint = "Press Enter to return";
+                            printBoxLine(detailHint, boxWidth, leftPadding);
+                            std::cout << std::string(leftPadding, ' ') << "╚" << repeatStr("═", boxWidth - 2) << "╝" << std::endl;
+                            _getch();
+                        }
                     }
                 }
-
-                std::cout << std::string(leftPadding, ' ') << "╠" << repeatStr("═", boxWidth - 2) << "╣" << std::endl;
-
-                std::string invHint = "Press Enter to return";
-                printBoxLine(invHint, boxWidth, leftPadding);
-
-                std::cout << std::string(leftPadding, ' ') << "╚" << repeatStr("═", boxWidth - 2) << "╝" << std::endl;
-
-                _getch();
             } else if (selected == 3) {
                 clear();
                 resetCursor();
@@ -318,17 +393,20 @@ void viewProfile() {
                 printBoxLine(T_TITLE + nameTitle + T_RESET, boxWidth, leftPadding);
                 std::cout << std::string(leftPadding, ' ') << "╠" << repeatStr("═", boxWidth - 2) << "╣" << std::endl;
 
-                if (playerName.empty()) {
-                    printBoxLine("You don't have a name yet.", boxWidth, leftPadding);
+                if (!hasBeatenGame) {
+                    printBoxLine("Chips: " + T_PRICE + formatNumber(totalChips) + T_RESET, boxWidth, leftPadding);
+                    std::cout << std::string(leftPadding, ' ') << "╠" << repeatStr("═", boxWidth - 2) << "╣" << std::endl;
+                    printBoxLine(T_LOSS + "Clear your debt first." + T_RESET, boxWidth, leftPadding);
                     std::cout << std::string(leftPadding, ' ') << "╠" << repeatStr("═", boxWidth - 2) << "╣" << std::endl;
                     std::string nameHint = "Press Enter to return";
                     printBoxLine(nameHint, boxWidth, leftPadding);
                     std::cout << std::string(leftPadding, ' ') << "╚" << repeatStr("═", boxWidth - 2) << "╝" << std::endl;
                     _getch();
-                } else {
-                    printBoxLine("Current Name: " + T_SPECIAL + playerName + T_RESET, boxWidth, leftPadding);
+                } else if (playerName.empty()) {
+                    printBoxLine("Chips: " + T_PRICE + formatNumber(totalChips) + T_RESET, boxWidth, leftPadding);
                     std::cout << std::string(leftPadding, ' ') << "╠" << repeatStr("═", boxWidth - 2) << "╣" << std::endl;
-                    printBoxLine("Enter new name (8 chars max) or 0 to cancel:", boxWidth, leftPadding);
+                    printBoxLine("You don't have a name yet.", boxWidth, leftPadding);
+                    printBoxLine("Enter your name (8 chars max) or 0 to cancel:", boxWidth, leftPadding);
                     std::cout << std::string(leftPadding, ' ') << "╚" << repeatStr("═", boxWidth - 2) << "╝" << std::endl;
                     std::cout << std::string(leftPadding, ' ') << "> ";
 
@@ -345,7 +423,7 @@ void viewProfile() {
                             resetCursor();
                             std::cout << std::string(leftPadding, ' ') << "╔" << repeatStr("═", boxWidth - 2) << "╗" << std::endl;
                             std::cout << std::string(leftPadding, ' ') << "║" << std::string(boxWidth - 2, ' ') << "║" << std::endl;
-                            printBoxLine(T_WIN + " Name changed to " + playerName + " " + T_RESET, boxWidth, leftPadding);
+                            printBoxLine(T_WIN + " Name set to " + playerName + " " + T_RESET, boxWidth, leftPadding);
                             std::cout << std::string(leftPadding, ' ') << "║" << std::string(boxWidth - 2, ' ') << "║" << std::endl;
                             std::cout << std::string(leftPadding, ' ') << "╚" << repeatStr("═", boxWidth - 2) << "╝" << std::endl;
                             std::cout << std::string(leftPadding, ' ') << "Press Enter to continue...";
@@ -360,6 +438,64 @@ void viewProfile() {
                             std::cout << std::string(leftPadding, ' ') << "╚" << repeatStr("═", boxWidth - 2) << "╝" << std::endl;
                             std::cout << std::string(leftPadding, ' ') << "Press Enter to continue...";
                             _getch();
+                        }
+                    }
+                } else {
+                    int cost = getNameChangeCost(nameChangeCount);
+
+                    printBoxLine("Current Name: " + T_SPECIAL + playerName + T_RESET, boxWidth, leftPadding);
+                    printBoxLine("Chips: " + T_PRICE + formatNumber(totalChips) + T_RESET, boxWidth, leftPadding);
+
+                    std::cout << std::string(leftPadding, ' ') << "╠" << repeatStr("═", boxWidth - 2) << "╣" << std::endl;
+
+                    printBoxLine("Change cost: " + T_LOSS + std::to_string(cost) + T_RESET + " chips", boxWidth, leftPadding);
+
+                    if (totalChips < cost) {
+                        std::cout << std::string(leftPadding, ' ') << "╠" << repeatStr("═", boxWidth - 2) << "╣" << std::endl;
+                        printBoxLine(T_LOSS + "Not enough chips." + T_RESET, boxWidth, leftPadding);
+                        std::cout << std::string(leftPadding, ' ') << "╠" << repeatStr("═", boxWidth - 2) << "╣" << std::endl;
+                        std::string nameHint = "Press Enter to return";
+                        printBoxLine(nameHint, boxWidth, leftPadding);
+                        std::cout << std::string(leftPadding, ' ') << "╚" << repeatStr("═", boxWidth - 2) << "╝" << std::endl;
+                        _getch();
+                    } else {
+                        std::cout << std::string(leftPadding, ' ') << "╠" << repeatStr("═", boxWidth - 2) << "╣" << std::endl;
+                        printBoxLine("Enter new name (8 chars max) or 0 to cancel:", boxWidth, leftPadding);
+                        std::cout << std::string(leftPadding, ' ') << "╚" << repeatStr("═", boxWidth - 2) << "╝" << std::endl;
+                        std::cout << std::string(leftPadding, ' ') << "> ";
+
+                        std::string rawInput;
+                        std::getline(std::cin, rawInput);
+
+                        if (rawInput != "0" && !rawInput.empty()) {
+                            std::string clean = sanitizeName(rawInput);
+                            if (!clean.empty()) {
+                                totalChips -= cost;
+                                nameChangeCount++;
+                                playerName = clean;
+                                saveGame();
+
+                                clear();
+                                resetCursor();
+                                std::cout << std::string(leftPadding, ' ') << "╔" << repeatStr("═", boxWidth - 2) << "╗" << std::endl;
+                                std::cout << std::string(leftPadding, ' ') << "║" << std::string(boxWidth - 2, ' ') << "║" << std::endl;
+                                printBoxLine(T_WIN + " Name changed to " + playerName + " " + T_RESET, boxWidth, leftPadding);
+                                printBoxLine(T_LOSS + " -" + std::to_string(cost) + " chips " + T_RESET, boxWidth, leftPadding);
+                                std::cout << std::string(leftPadding, ' ') << "║" << std::string(boxWidth - 2, ' ') << "║" << std::endl;
+                                std::cout << std::string(leftPadding, ' ') << "╚" << repeatStr("═", boxWidth - 2) << "╝" << std::endl;
+                                std::cout << std::string(leftPadding, ' ') << "Press Enter to continue...";
+                                _getch();
+                            } else {
+                                clear();
+                                resetCursor();
+                                std::cout << std::string(leftPadding, ' ') << "╔" << repeatStr("═", boxWidth - 2) << "╗" << std::endl;
+                                std::cout << std::string(leftPadding, ' ') << "║" << std::string(boxWidth - 2, ' ') << "║" << std::endl;
+                                printBoxLine(T_LOSS + " Invalid name. " + T_RESET, boxWidth, leftPadding);
+                                std::cout << std::string(leftPadding, ' ') << "║" << std::string(boxWidth - 2, ' ') << "║" << std::endl;
+                                std::cout << std::string(leftPadding, ' ') << "╚" << repeatStr("═", boxWidth - 2) << "╝" << std::endl;
+                                std::cout << std::string(leftPadding, ' ') << "Press Enter to continue...";
+                                _getch();
+                            }
                         }
                     }
                 }

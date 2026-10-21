@@ -36,6 +36,15 @@ int pushes = 0;
 int allInsMade = 0;
 int totalDebtPaid = 0;
 int highestChipsEver = 250;
+int totalSpent = 0;
+int handsSincePrestige = 0;
+
+int nameChangeCount = 0;
+int prestigeLevel = 0;
+bool prestigeReady = false;
+
+bool hasDealersCut = false;
+int iouCount = 0;
 
 std::string playerName = "";
 
@@ -67,6 +76,17 @@ bool ach_bailout = false;
 bool ach_dealersBane = false;
 bool ach_patience = false;
 bool ach_whale = false;
+bool ach_soldEverything = false;
+bool ach_risingStar = false;
+bool ach_ascended = false;
+bool ach_gambler = false;
+bool ach_collector = false;
+bool ach_bigSpender = false;
+bool ach_untouchable = false;
+bool ach_snakeEyes = false;
+bool ach_perfectBlackjack = false;
+bool ach_cleanSlate = false;
+bool ach_highStakes = false;
 bool ach_completionist = false;
 
 static const bool DISABLE_SAVE_ENCRYPTION = false;
@@ -78,6 +98,17 @@ std::string xorCipher(const std::string& data, const std::string& key) {
         result[i] = data[i] ^ key[i % key.size()];
     }
     return result;
+}
+
+int getStartingDebt(int level) {
+    switch (level) {
+        case 0: return 100000;
+        case 1: return 150000;
+        case 2: return 350000;
+        case 3: return 550000;
+        case 4: return 800000;
+        default: return 1000000;
+    }
 }
 
 bool hasAchievement(const std::string& id) {
@@ -109,6 +140,17 @@ bool hasAchievement(const std::string& id) {
     if (id == "dealers_bane") return ach_dealersBane;
     if (id == "patience") return ach_patience;
     if (id == "whale") return ach_whale;
+    if (id == "sold_everything") return ach_soldEverything;
+    if (id == "rising_star") return ach_risingStar;
+    if (id == "ascended") return ach_ascended;
+    if (id == "gambler") return ach_gambler;
+    if (id == "collector") return ach_collector;
+    if (id == "big_spender") return ach_bigSpender;
+    if (id == "untouchable") return ach_untouchable;
+    if (id == "snake_eyes") return ach_snakeEyes;
+    if (id == "perfect_blackjack") return ach_perfectBlackjack;
+    if (id == "clean_slate") return ach_cleanSlate;
+    if (id == "high_stakes") return ach_highStakes;
     if (id == "completionist") return ach_completionist;
     return false;
 }
@@ -121,7 +163,10 @@ bool allAchievementsUnlocked() {
            ach_allIn && ach_yolo && ach_twentyOne && ach_twiceAsNice && ach_bust &&
            ach_houseAlwaysWins && ach_debtFree &&
            ach_shopper && ach_firstPayment && ach_almostFree && ach_halfway &&
-           ach_bailout && ach_dealersBane && ach_patience && ach_whale;
+           ach_bailout && ach_dealersBane && ach_patience && ach_whale &&
+           ach_soldEverything && ach_risingStar && ach_ascended &&
+           ach_gambler && ach_collector && ach_bigSpender && ach_untouchable &&
+           ach_snakeEyes && ach_perfectBlackjack && ach_cleanSlate && ach_highStakes;
 }
 
 void unlockAchievement(const std::string& id) {
@@ -153,10 +198,43 @@ void unlockAchievement(const std::string& id) {
     else if (id == "dealers_bane") ach_dealersBane = true;
     else if (id == "patience") ach_patience = true;
     else if (id == "whale") ach_whale = true;
+    else if (id == "sold_everything") ach_soldEverything = true;
+    else if (id == "rising_star") ach_risingStar = true;
+    else if (id == "ascended") ach_ascended = true;
+    else if (id == "gambler") ach_gambler = true;
+    else if (id == "collector") ach_collector = true;
+    else if (id == "big_spender") ach_bigSpender = true;
+    else if (id == "untouchable") ach_untouchable = true;
+    else if (id == "snake_eyes") ach_snakeEyes = true;
+    else if (id == "perfect_blackjack") ach_perfectBlackjack = true;
+    else if (id == "clean_slate") ach_cleanSlate = true;
+    else if (id == "high_stakes") ach_highStakes = true;
     else if (id == "completionist") ach_completionist = true;
 
     if (id != "completionist" && !ach_completionist && allAchievementsUnlocked()) {
         ach_completionist = true;
+    }
+}
+
+void applyPrestige() {
+    if (!prestigeReady) return;
+    if (prestigeLevel >= 5) return;
+    totalChips = 250;
+    prestigeLevel++;
+    totalDebt = getStartingDebt(prestigeLevel);
+    currentWinStreak = 0;
+    currentLossStreak = 0;
+    prestigeReady = false;
+    handsSincePrestige = 0;
+
+    if (prestigeLevel >= 3 && !ach_risingStar) {
+        unlockAchievement("rising_star");
+    }
+    if (prestigeLevel >= 5 && !ach_ascended) {
+        unlockAchievement("ascended");
+    }
+    if (!ach_cleanSlate) {
+        unlockAchievement("clean_slate");
     }
 }
 
@@ -194,6 +272,8 @@ void saveGame() {
     plain << allInsMade << "\n";
     plain << totalDebtPaid << "\n";
     plain << highestChipsEver << "\n";
+    plain << totalSpent << "\n";
+    plain << handsSincePrestige << "\n";
     plain << ach_firstSteps << "\n";
     plain << ach_firstWin << "\n";
     plain << ach_firstLoss << "\n";
@@ -222,12 +302,28 @@ void saveGame() {
     plain << ach_dealersBane << "\n";
     plain << ach_patience << "\n";
     plain << ach_whale << "\n";
+    plain << ach_soldEverything << "\n";
+    plain << ach_risingStar << "\n";
+    plain << ach_ascended << "\n";
+    plain << ach_gambler << "\n";
+    plain << ach_collector << "\n";
+    plain << ach_bigSpender << "\n";
+    plain << ach_untouchable << "\n";
+    plain << ach_snakeEyes << "\n";
+    plain << ach_perfectBlackjack << "\n";
+    plain << ach_cleanSlate << "\n";
+    plain << ach_highStakes << "\n";
     plain << ach_completionist << "\n";
+    plain << nameChangeCount << "\n";
+    plain << prestigeLevel << "\n";
+    plain << prestigeReady << "\n";
+    plain << hasDealersCut << "\n";
+    plain << iouCount << "\n";
     plain << playerName << "\n";
 
     std::string data = DISABLE_SAVE_ENCRYPTION ? plain.str() : xorCipher(plain.str(), SAVE_KEY);
 
-    std::ofstream saveFile("save.txt", std::ios::binary);
+    std::ofstream saveFile("save.sav", std::ios::binary);
     if (saveFile.is_open()) {
         saveFile.write(data.data(), data.size());
         saveFile.close();
@@ -235,7 +331,7 @@ void saveGame() {
 }
 
 void loadGame() {
-    std::ifstream saveFile("save.txt", std::ios::binary);
+    std::ifstream saveFile("save.sav", std::ios::binary);
     if (saveFile.is_open()) {
         std::string data((std::istreambuf_iterator<char>(saveFile)),
                          std::istreambuf_iterator<char>());
@@ -276,6 +372,8 @@ void loadGame() {
         stream >> allInsMade;
         stream >> totalDebtPaid;
         stream >> highestChipsEver;
+        stream >> totalSpent;
+        stream >> handsSincePrestige;
         stream >> ach_firstSteps;
         stream >> ach_firstWin;
         stream >> ach_firstLoss;
@@ -304,7 +402,23 @@ void loadGame() {
         stream >> ach_dealersBane;
         stream >> ach_patience;
         stream >> ach_whale;
+        stream >> ach_soldEverything;
+        stream >> ach_risingStar;
+        stream >> ach_ascended;
+        stream >> ach_gambler;
+        stream >> ach_collector;
+        stream >> ach_bigSpender;
+        stream >> ach_untouchable;
+        stream >> ach_snakeEyes;
+        stream >> ach_perfectBlackjack;
+        stream >> ach_cleanSlate;
+        stream >> ach_highStakes;
         stream >> ach_completionist;
+        stream >> nameChangeCount;
+        stream >> prestigeLevel;
+        stream >> prestigeReady;
+        stream >> hasDealersCut;
+        stream >> iouCount;
         stream >> playerName;
     }
 }
