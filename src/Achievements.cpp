@@ -98,7 +98,17 @@ void viewBadges() {
         {"ascended", "Ascended", "Reach maximum prestige", hasAchievement("ascended")},
         {"clean_slate", "Clean Slate", "Complete a prestige", hasAchievement("clean_slate")},
         {"high_stakes", "High Stakes", "Win an all-in at Prestige 3+", hasAchievement("high_stakes")},
-        {"completionist", "Completionist", "Unlock every other achievement", hasAchievement("completionist")}
+        {"clutch", "Clutch", "Win a hand with exactly 21", hasAchievement("clutch")},
+        {"close_call", "Close Call", "Win a hand on your last possible chip", hasAchievement("close_call")},
+        {"mercy_killer", "Mercy Killer", "Win with exactly 21 using 5 or more cards", hasAchievement("mercy_killer")},
+        {"double_or_nothing", "Double or Nothing", "Win 3 all-ins in a row", hasAchievement("double_or_nothing")},
+        {"perfectionist", "Perfectionist", "Win 10 hands in a row without using items", hasAchievement("perfectionist")},
+        {"ghost", "Ghost", "Win with dealer hidden", hasAchievement("ghost")},
+        {"comeback_kid", "Comeback Kid", "Win after under 100 chips", hasAchievement("comeback_kid")},
+        {"debt_specialist", "Debt Specialist", "Pay 500,000 total debt", hasAchievement("debt_specialist")},
+        {"full_house", "Full House", "Own 3 of every one-time item at once", hasAchievement("full_house")},
+        {"completionist", "Completionist", "Unlock every other achievement", hasAchievement("completionist")},
+        {"super_gambling", "Super Gambling", "P5, all items, all achievements", hasAchievement("super_gambling")}
     };
 
     int perPage = 10;

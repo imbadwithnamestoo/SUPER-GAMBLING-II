@@ -2,7 +2,8 @@
 #include <string>
 
 const int STARTING_DEBT = 100000;
-const std::string GAME_VERSION = "V1.3";
+const int MAX_CHIPS = 2000000000;
+const std::string GAME_VERSION = "V1.4";
 
 extern int totalChips;
 extern int totalDebt;
@@ -40,12 +41,18 @@ extern int highestChipsEver;
 extern int totalSpent;
 extern int handsSincePrestige;
 
+extern int currentAllInWinStreak;
+extern int currentNoItemWinStreak;
+extern bool wasBrokeSinceLastWin;
+
 extern int nameChangeCount;
 extern int prestigeLevel;
 extern bool prestigeReady;
 
 extern bool hasDealersCut;
 extern int iouCount;
+
+extern bool superGamblingEndingSeen;
 
 extern std::string playerName;
 
@@ -90,12 +97,28 @@ extern bool ach_cleanSlate;
 extern bool ach_highStakes;
 extern bool ach_completionist;
 
+extern bool ach_clutch;
+extern bool ach_closeCall;
+extern bool ach_mercyKiller;
+extern bool ach_doubleOrNothing;
+extern bool ach_perfectionist;
+extern bool ach_ghost;
+extern bool ach_comebackKid;
+extern bool ach_debtSpecialist;
+extern bool ach_fullHouse;
+extern bool ach_superGambling;
+
 int getStartingDebt(int level);
+
+int addClamped(int current, long long delta);
+int subClamped(int current, long long delta);
 
 void saveGame();
 void loadGame();
 
 bool hasAchievement(const std::string& id);
 void unlockAchievement(const std::string& id);
+bool ownsEveryItem();
+void checkSuperGambling();
 
 void applyPrestige();

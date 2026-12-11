@@ -373,6 +373,42 @@ static const std::vector<std::string> ENDING_P5 = {
     "Huh."
 };
 
+static const std::vector<std::string> ENDING_SG = {
+    "You did it.",
+    "All of it.",
+    "Every last thing this table had to give.",
+    "I've been dealing a long time.",
+    "Longer than the cards. Longer than the felt.",
+    "I've watched people win.",
+    "I've watched people lose.",
+    "I've watched people pay off debts they had no business paying off.",
+    "But I've never watched anyone take everything.",
+    "Not just the chips.",
+    "Not just the debt.",
+    "Everything. The items. The badges.",
+    "The little trophies you weren't supposed to be able to collect all at once.",
+    "You weren't supposed to be able to do that.",
+    "I don't mean it was hard.",
+    "I mean it wasn't built for it.",
+    "The house doesn't make a chair for the person who finishes the game.",
+    "But here you are.",
+    "In the chair.",
+    "And I don't know what to do with you.",
+    "I've dealt a lot of hands.",
+    "I've never dealt one that mattered.",
+    "This one would have.",
+    "If there were one left to deal.",
+    "There isn't.",
+    "...",
+    "Whatever that was, every hand, every chip, every bad call and lucky draw, it's done.",
+    "You finished it.",
+    "That's the ending.",
+    "Go home.",
+    "Or don't. The table's still here. It'll always be here.",
+    "But you don't have to come back.",
+    "...Huh."
+};
+
 static std::string pickWithName(const std::vector<std::string>& pool, const std::string& name) {
     std::string line = pickRandom(pool);
     size_t pos = line.find("{name}");
@@ -472,4 +508,8 @@ std::vector<std::string> getEndingSequence(int prestigeLevel) {
     if (prestigeLevel == 3) return ENDING_P3;
     if (prestigeLevel == 4) return ENDING_P4;
     return ENDING_P5;
+}
+
+std::vector<std::string> getSuperGamblingEnding() {
+    return ENDING_SG;
 }

@@ -201,15 +201,16 @@ void viewProfile() {
                             if (hasDebtCollectorsCut) effective = payment + payment / 10;
                             if (effective > totalDebt) effective = totalDebt;
 
-                            totalChips -= payment;
-                            totalDebt -= effective;
-                            totalDebtPaid += effective;
+                            totalChips = subClamped(totalChips, payment);
+                            totalDebt = subClamped(totalDebt, effective);
+                            totalDebtPaid = addClamped(totalDebtPaid, effective);
 
                             if (!hasAchievement("first_payment")) unlockAchievement("first_payment");
                             if (totalDebt < 1000 && !hasAchievement("almost_free")) unlockAchievement("almost_free");
                             if (debtBefore >= runStartDebt / 2 && totalDebt < runStartDebt / 2) {
                                 if (!hasAchievement("halfway")) unlockAchievement("halfway");
                             }
+                            if (totalDebtPaid >= 500000 && !hasAchievement("debt_specialist")) unlockAchievement("debt_specialist");
 
                             saveGame();
 
@@ -244,8 +245,8 @@ void viewProfile() {
                 int invSelected = 1;
                 
                 while (inInventory) {
-                    clear(); // <--- ADDED THIS
-                    resetCursor(); // <--- ADDED THIS
+                    clear();
+                    resetCursor();
                     
                     std::vector<int> ownedIds;
                     std::vector<std::string> ownedNames;
@@ -470,7 +471,7 @@ void viewProfile() {
                         if (rawInput != "0" && !rawInput.empty()) {
                             std::string clean = sanitizeName(rawInput);
                             if (!clean.empty()) {
-                                totalChips -= cost;
+                                totalChips = subClamped(totalChips, cost);
                                 nameChangeCount++;
                                 playerName = clean;
                                 saveGame();

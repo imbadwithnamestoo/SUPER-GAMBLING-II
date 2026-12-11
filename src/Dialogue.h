@@ -14,3 +14,4 @@ std::string getLossLine(bool firstLoss, bool hugeBet, bool hasBeatenGame);
 std::string getPushLine(bool hasBeatenGame);
 
 std::vector<std::string> getEndingSequence(int prestigeLevel);
+std::vector<std::string> getSuperGamblingEnding();

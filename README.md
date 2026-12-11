@@ -27,8 +27,8 @@ You can also download the pre-compiled binaries within releases.
 
 ## Save File
 
-Your progress is stored in `save.sav` in the working directory. Delete it to reset your progress. The save file is encrypted to discourage tampering.
+Your progress is stored in `save.vc` in the working directory. Delete it to reset your progress. The save file is encrypted to discourage tampering.
 
 ## Installing (Linux)
 
-An automated install script is planned. For now, compile the binary (or download from releases) and run it from its directory. If you want to launch it from anywhere, move it to a directory on your `PATH` (e.g. `/usr/local/bin`).
+A Makefile for proper installation is planned. For now, compile the binary (or download from releases) and run it from its directory. If you want to launch it from anywhere, move it to a directory on your `PATH` (e.g. `/usr/local/bin`).

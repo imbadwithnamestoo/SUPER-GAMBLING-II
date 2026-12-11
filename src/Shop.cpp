@@ -308,8 +308,8 @@ void openStore() {
                                 std::cout << std::string(leftPadding, ' ') << "Press Enter to continue...";
                                 _getch();
                             } else if (totalChips >= cost) {
-                                totalChips -= cost;
-                                totalSpent += cost;
+                                totalChips = subClamped(totalChips, cost);
+                                totalSpent = addClamped(totalSpent, cost);
 
                                 if (selected == 1) hasLuckyCharm = true;
                                 else if (selected == 2) hasLuckyStreak = true;
@@ -327,6 +327,10 @@ void openStore() {
                                 if (hasLuckyCharm && hasLuckyStreak && hasInsurancePolicy && hasHighRollerChip && hasDebtCollectorsCut) {
                                     if (!hasAchievement("collector")) unlockAchievement("collector");
                                 }
+                                if (cardCounterCount >= 3 && stackedDeckCount >= 3 && mulliganCount >= 3 && housesMercyCount >= 3) {
+                                    if (!hasAchievement("full_house")) unlockAchievement("full_house");
+                                }
+                                checkSuperGambling();
 
                                 saveGame();
                                 clear();
@@ -457,8 +461,9 @@ void openStore() {
                                 } else {
                                     int value = getSellValue(selected);
                                     applySale(selected);
-                                    totalChips += value;
+                                    totalChips = addClamped(totalChips, value);
                                     if (totalChips > highestChipsEver) highestChipsEver = totalChips;
+                                    checkSuperGambling();
 
                                     if (inventoryEmpty() && !hasAchievement("sold_everything")) {
                                         unlockAchievement("sold_everything");

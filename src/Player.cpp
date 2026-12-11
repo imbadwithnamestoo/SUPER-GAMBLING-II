@@ -2,6 +2,9 @@
 #include <fstream>
 #include <string>
 #include <sstream>
+#include <vector>
+#include <cstdint>
+#include <stdexcept>
 
 int totalChips = 250;
 int totalDebt = STARTING_DEBT;
@@ -39,12 +42,18 @@ int highestChipsEver = 250;
 int totalSpent = 0;
 int handsSincePrestige = 0;
 
+int currentAllInWinStreak = 0;
+int currentNoItemWinStreak = 0;
+bool wasBrokeSinceLastWin = false;
+
 int nameChangeCount = 0;
 int prestigeLevel = 0;
 bool prestigeReady = false;
 
 bool hasDealersCut = false;
 int iouCount = 0;
+
+bool superGamblingEndingSeen = false;
 
 std::string playerName = "";
 
@@ -89,15 +98,175 @@ bool ach_cleanSlate = false;
 bool ach_highStakes = false;
 bool ach_completionist = false;
 
+bool ach_clutch = false;
+bool ach_closeCall = false;
+bool ach_mercyKiller = false;
+bool ach_doubleOrNothing = false;
+bool ach_perfectionist = false;
+bool ach_ghost = false;
+bool ach_comebackKid = false;
+bool ach_debtSpecialist = false;
+bool ach_fullHouse = false;
+bool ach_superGambling = false;
+
 static const bool DISABLE_SAVE_ENCRYPTION = false;
 static const std::string SAVE_KEY = "SuperGamblingII";
 
-std::string xorCipher(const std::string& data, const std::string& key) {
-    std::string result = data;
-    for (size_t i = 0; i < data.size(); ++i) {
-        result[i] = data[i] ^ key[i % key.size()];
+class VaultChip {
+public:
+    static std::string encrypt(const std::string& plaintext, const std::string& key) {
+        std::vector<uint8_t> bytes(plaintext.begin(), plaintext.end());
+        std::vector<uint8_t> out = transform(bytes, key, 0);
+        return encodePrintable(out);
     }
-    return result;
+
+    static std::string decrypt(const std::string& ciphertext, const std::string& key) {
+        std::vector<uint8_t> bytes = decodePrintable(ciphertext);
+        std::vector<uint8_t> out = transform(bytes, key, 1);
+        return std::string(out.begin(), out.end());
+    }
+
+private:
+    static const std::string& base64Chars() {
+        static const std::string chars =
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+            "abcdefghijklmnopqrstuvwxyz"
+            "0123456789+/";
+        return chars;
+    }
+
+    static uint8_t nextKeystream(uint32_t& state) {
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+        state = state * 2654435761u + 0x9E3779B9u;
+        return static_cast<uint8_t>((state >> 16) & 0xFF);
+    }
+
+    static std::vector<uint8_t> buildSBox(const std::string& key) {
+        std::vector<uint8_t> sbox(256);
+        for (int i = 0; i < 256; ++i) sbox[i] = static_cast<uint8_t>(i);
+
+        uint32_t seed = 0x12345678u;
+        for (size_t i = 0; i < key.size(); ++i) {
+            seed = seed * 31u + static_cast<uint8_t>(key[i]) + 0x7F4A7C15u;
+            seed ^= (seed >> 11);
+        }
+        if (key.empty()) seed = 0xDEADBEEF;
+
+        for (int pass = 0; pass < 4; ++pass) {
+            for (int i = 255; i > 0; --i) {
+                uint32_t r = seed;
+                r ^= r << 13; r ^= r >> 17; r ^= r << 5;
+                seed = r;
+                int j = r % (i + 1);
+                std::swap(sbox[i], sbox[j]);
+            }
+        }
+        return sbox;
+    }
+
+    static std::vector<uint8_t> transform(const std::vector<uint8_t>& input,
+                                          const std::string& key, int mode) {
+        if (key.empty()) throw std::invalid_argument("Key cannot be empty");
+
+        std::vector<uint8_t> sbox = buildSBox(key);
+
+        std::vector<uint8_t> invSbox(256);
+        for (int i = 0; i < 256; ++i) invSbox[sbox[i]] = static_cast<uint8_t>(i);
+
+        uint32_t state = 0xC0FFEE11u;
+        for (size_t i = 0; i < key.size(); ++i) {
+            state = state * 16777619u ^ static_cast<uint8_t>(key[i]);
+        }
+
+        std::vector<uint8_t> out(input.size());
+        uint8_t chain = 0xA5;
+
+        for (size_t i = 0; i < input.size(); ++i) {
+            uint8_t ks = nextKeystream(state);
+            uint8_t pos = static_cast<uint8_t>(i & 0xFF);
+
+            if (mode == 0) {
+                uint8_t mixed = sbox[(input[i] + pos + chain) & 0xFF];
+                uint8_t result = static_cast<uint8_t>((mixed + ks) & 0xFF);
+                out[i] = result;
+                chain = result;
+            } else {
+                uint8_t mixed = static_cast<uint8_t>((input[i] - ks) & 0xFF);
+                uint8_t result = invSbox[mixed];
+                result = static_cast<uint8_t>((result - pos - chain) & 0xFF);
+                out[i] = result;
+                chain = input[i];
+            }
+        }
+        return out;
+    }
+
+    static std::string encodePrintable(const std::vector<uint8_t>& data) {
+        const std::string& chars = base64Chars();
+        std::string encoded;
+        int val = 0;
+        int valb = -6;
+
+        for (uint8_t c : data) {
+            val = (val << 8) + c;
+            valb += 8;
+            while (valb >= 0) {
+                encoded.push_back(chars[(val >> valb) & 0x3F]);
+                valb -= 6;
+            }
+        }
+
+        if (valb > -6) {
+            encoded.push_back(chars[((val << 8) >> (valb + 8)) & 0x3F]);
+        }
+
+        while (encoded.size() % 4) {
+            encoded.push_back('=');
+        }
+
+        return encoded;
+    }
+
+    static std::vector<uint8_t> decodePrintable(const std::string& encoded) {
+        const std::string& chars = base64Chars();
+        std::vector<uint8_t> decoded;
+        std::vector<int> T(256, -1);
+
+        for (int i = 0; i < 64; i++) {
+            T[static_cast<unsigned char>(chars[i])] = i;
+        }
+
+        int val = 0;
+        int valb = -8;
+
+        for (unsigned char c : encoded) {
+            if (T[c] == -1) break;
+            val = (val << 6) + T[c];
+            valb += 6;
+            if (valb >= 0) {
+                decoded.push_back(static_cast<uint8_t>((val >> valb) & 0xFF));
+                valb -= 8;
+            }
+        }
+
+        return decoded;
+    }
+};
+
+int addClamped(int current, long long delta) {
+    if (delta <= 0) return current;
+    long long result = (long long)current + delta;
+    if (result > MAX_CHIPS) return MAX_CHIPS;
+    return (int)result;
+}
+
+int subClamped(int current, long long delta) {
+    if (delta <= 0) return current;
+    long long result = (long long)current - delta;
+    if (result < 0) return 0;
+    return (int)result;
 }
 
 int getStartingDebt(int level) {
@@ -152,6 +321,16 @@ bool hasAchievement(const std::string& id) {
     if (id == "clean_slate") return ach_cleanSlate;
     if (id == "high_stakes") return ach_highStakes;
     if (id == "completionist") return ach_completionist;
+    if (id == "clutch") return ach_clutch;
+    if (id == "close_call") return ach_closeCall;
+    if (id == "mercy_killer") return ach_mercyKiller;
+    if (id == "double_or_nothing") return ach_doubleOrNothing;
+    if (id == "perfectionist") return ach_perfectionist;
+    if (id == "ghost") return ach_ghost;
+    if (id == "comeback_kid") return ach_comebackKid;
+    if (id == "debt_specialist") return ach_debtSpecialist;
+    if (id == "full_house") return ach_fullHouse;
+    if (id == "super_gambling") return ach_superGambling;
     return false;
 }
 
@@ -166,7 +345,26 @@ bool allAchievementsUnlocked() {
            ach_bailout && ach_dealersBane && ach_patience && ach_whale &&
            ach_soldEverything && ach_risingStar && ach_ascended &&
            ach_gambler && ach_collector && ach_bigSpender && ach_untouchable &&
-           ach_snakeEyes && ach_perfectBlackjack && ach_cleanSlate && ach_highStakes;
+           ach_snakeEyes && ach_perfectBlackjack && ach_cleanSlate && ach_highStakes &&
+           ach_clutch && ach_closeCall && ach_mercyKiller && ach_doubleOrNothing &&
+           ach_perfectionist && ach_ghost && ach_comebackKid &&
+           ach_debtSpecialist && ach_fullHouse;
+}
+
+bool ownsEveryItem() {
+    return hasLuckyCharm && hasLuckyStreak && hasInsurancePolicy &&
+           hasHighRollerChip && hasDebtCollectorsCut &&
+           cardCounterCount >= 3 && stackedDeckCount >= 3 &&
+           mulliganCount >= 3 && housesMercyCount >= 3;
+}
+
+void checkSuperGambling() {
+    if (ach_superGambling) return;
+    if (prestigeLevel < 5) return;
+    if (totalDebt > 0) return;
+    if (!ach_completionist) return;
+    if (!ownsEveryItem()) return;
+    ach_superGambling = true;
 }
 
 void unlockAchievement(const std::string& id) {
@@ -210,9 +408,22 @@ void unlockAchievement(const std::string& id) {
     else if (id == "clean_slate") ach_cleanSlate = true;
     else if (id == "high_stakes") ach_highStakes = true;
     else if (id == "completionist") ach_completionist = true;
+    else if (id == "clutch") ach_clutch = true;
+    else if (id == "close_call") ach_closeCall = true;
+    else if (id == "mercy_killer") ach_mercyKiller = true;
+    else if (id == "double_or_nothing") ach_doubleOrNothing = true;
+    else if (id == "perfectionist") ach_perfectionist = true;
+    else if (id == "ghost") ach_ghost = true;
+    else if (id == "comeback_kid") ach_comebackKid = true;
+    else if (id == "debt_specialist") ach_debtSpecialist = true;
+    else if (id == "full_house") ach_fullHouse = true;
+    else if (id == "super_gambling") ach_superGambling = true;
 
-    if (id != "completionist" && !ach_completionist && allAchievementsUnlocked()) {
+    if (id != "completionist" && id != "super_gambling" && !ach_completionist && allAchievementsUnlocked()) {
         ach_completionist = true;
+    }
+    if (id != "super_gambling") {
+        checkSuperGambling();
     }
 }
 
@@ -224,6 +435,9 @@ void applyPrestige() {
     totalDebt = getStartingDebt(prestigeLevel);
     currentWinStreak = 0;
     currentLossStreak = 0;
+    currentAllInWinStreak = 0;
+    currentNoItemWinStreak = 0;
+    wasBrokeSinceLastWin = false;
     prestigeReady = false;
     handsSincePrestige = 0;
 
@@ -236,6 +450,8 @@ void applyPrestige() {
     if (!ach_cleanSlate) {
         unlockAchievement("clean_slate");
     }
+
+    checkSuperGambling();
 }
 
 void saveGame() {
@@ -274,6 +490,9 @@ void saveGame() {
     plain << highestChipsEver << "\n";
     plain << totalSpent << "\n";
     plain << handsSincePrestige << "\n";
+    plain << currentAllInWinStreak << "\n";
+    plain << currentNoItemWinStreak << "\n";
+    plain << wasBrokeSinceLastWin << "\n";
     plain << ach_firstSteps << "\n";
     plain << ach_firstWin << "\n";
     plain << ach_firstLoss << "\n";
@@ -314,16 +533,27 @@ void saveGame() {
     plain << ach_cleanSlate << "\n";
     plain << ach_highStakes << "\n";
     plain << ach_completionist << "\n";
+    plain << ach_clutch << "\n";
+    plain << ach_closeCall << "\n";
+    plain << ach_mercyKiller << "\n";
+    plain << ach_doubleOrNothing << "\n";
+    plain << ach_perfectionist << "\n";
+    plain << ach_ghost << "\n";
+    plain << ach_comebackKid << "\n";
+    plain << ach_debtSpecialist << "\n";
+    plain << ach_fullHouse << "\n";
+    plain << ach_superGambling << "\n";
     plain << nameChangeCount << "\n";
     plain << prestigeLevel << "\n";
     plain << prestigeReady << "\n";
     plain << hasDealersCut << "\n";
     plain << iouCount << "\n";
+    plain << superGamblingEndingSeen << "\n";
     plain << playerName << "\n";
 
-    std::string data = DISABLE_SAVE_ENCRYPTION ? plain.str() : xorCipher(plain.str(), SAVE_KEY);
+    std::string data = DISABLE_SAVE_ENCRYPTION ? plain.str() : VaultChip::encrypt(plain.str(), SAVE_KEY);
 
-    std::ofstream saveFile("save.sav", std::ios::binary);
+    std::ofstream saveFile("save.vc", std::ios::binary);
     if (saveFile.is_open()) {
         saveFile.write(data.data(), data.size());
         saveFile.close();
@@ -331,94 +561,118 @@ void saveGame() {
 }
 
 void loadGame() {
-    std::ifstream saveFile("save.sav", std::ios::binary);
-    if (saveFile.is_open()) {
-        std::string data((std::istreambuf_iterator<char>(saveFile)),
-                         std::istreambuf_iterator<char>());
-        saveFile.close();
+    std::ifstream saveFile("save.vc", std::ios::binary);
+    if (!saveFile.is_open()) return;
 
-        std::string plain = DISABLE_SAVE_ENCRYPTION ? data : xorCipher(data, SAVE_KEY);
+    std::string data((std::istreambuf_iterator<char>(saveFile)),
+                     std::istreambuf_iterator<char>());
+    saveFile.close();
 
-        std::istringstream stream(plain);
-        stream >> totalChips;
-        stream >> totalDebt;
-        stream >> hasLuckyCharm;
-        stream >> hasLuckyStreak;
-        stream >> hasInsurancePolicy;
-        stream >> hasHighRollerChip;
-        stream >> hasDebtCollectorsCut;
-        stream >> cardCounterCount;
-        stream >> stackedDeckCount;
-        stream >> mulliganCount;
-        stream >> housesMercyCount;
-        stream >> gamesPlayed;
-        stream >> gamesWon;
-        stream >> gamesLost;
-        stream >> hasBeatenGame;
-        stream >> currentWinStreak;
-        stream >> currentLossStreak;
-        stream >> longestWinStreak;
-        stream >> longestLossStreak;
-        stream >> biggestWin;
-        stream >> biggestLoss;
-        stream >> biggestBet;
-        stream >> totalChipsWon;
-        stream >> totalChipsLost;
-        stream >> totalWagered;
-        stream >> blackjacksHit;
-        stream >> playerBusts;
-        stream >> dealerBusts;
-        stream >> pushes;
-        stream >> allInsMade;
-        stream >> totalDebtPaid;
-        stream >> highestChipsEver;
-        stream >> totalSpent;
-        stream >> handsSincePrestige;
-        stream >> ach_firstSteps;
-        stream >> ach_firstWin;
-        stream >> ach_firstLoss;
-        stream >> ach_firstPush;
-        stream >> ach_onARoll;
-        stream >> ach_unstoppable;
-        stream >> ach_houseWatching;
-        stream >> ach_roughNight;
-        stream >> ach_rockBottom;
-        stream >> ach_pocketChange;
-        stream >> ach_comfortable;
-        stream >> ach_highRoller;
-        stream >> ach_millionaire;
-        stream >> ach_allIn;
-        stream >> ach_yolo;
-        stream >> ach_twentyOne;
-        stream >> ach_twiceAsNice;
-        stream >> ach_bust;
-        stream >> ach_houseAlwaysWins;
-        stream >> ach_debtFree;
-        stream >> ach_shopper;
-        stream >> ach_firstPayment;
-        stream >> ach_almostFree;
-        stream >> ach_halfway;
-        stream >> ach_bailout;
-        stream >> ach_dealersBane;
-        stream >> ach_patience;
-        stream >> ach_whale;
-        stream >> ach_soldEverything;
-        stream >> ach_risingStar;
-        stream >> ach_ascended;
-        stream >> ach_gambler;
-        stream >> ach_collector;
-        stream >> ach_bigSpender;
-        stream >> ach_untouchable;
-        stream >> ach_snakeEyes;
-        stream >> ach_perfectBlackjack;
-        stream >> ach_cleanSlate;
-        stream >> ach_highStakes;
-        stream >> ach_completionist;
-        stream >> nameChangeCount;
-        stream >> prestigeLevel;
-        stream >> prestigeReady;
-        stream >> hasDealersCut;
-        stream >> iouCount;
-        stream >> playerName;
+    std::string plain;
+    if (DISABLE_SAVE_ENCRYPTION) {
+        plain = data;
+    } else {
+        try {
+            plain = VaultChip::decrypt(data, SAVE_KEY);
+        } catch (...) {
+            return;
+        }
     }
+
+    std::istringstream stream(plain);
+
+    stream >> totalChips;
+    stream >> totalDebt;
+    stream >> hasLuckyCharm;
+    stream >> hasLuckyStreak;
+    stream >> hasInsurancePolicy;
+    stream >> hasHighRollerChip;
+    stream >> hasDebtCollectorsCut;
+    stream >> cardCounterCount;
+    stream >> stackedDeckCount;
+    stream >> mulliganCount;
+    stream >> housesMercyCount;
+    stream >> gamesPlayed;
+    stream >> gamesWon;
+    stream >> gamesLost;
+    stream >> hasBeatenGame;
+    stream >> currentWinStreak;
+    stream >> currentLossStreak;
+    stream >> longestWinStreak;
+    stream >> longestLossStreak;
+    stream >> biggestWin;
+    stream >> biggestLoss;
+    stream >> biggestBet;
+    stream >> totalChipsWon;
+    stream >> totalChipsLost;
+    stream >> totalWagered;
+    stream >> blackjacksHit;
+    stream >> playerBusts;
+    stream >> dealerBusts;
+    stream >> pushes;
+    stream >> allInsMade;
+    stream >> totalDebtPaid;
+    stream >> highestChipsEver;
+    stream >> totalSpent;
+    stream >> handsSincePrestige;
+    stream >> currentAllInWinStreak;
+    stream >> currentNoItemWinStreak;
+    stream >> wasBrokeSinceLastWin;
+    stream >> ach_firstSteps;
+    stream >> ach_firstWin;
+    stream >> ach_firstLoss;
+    stream >> ach_firstPush;
+    stream >> ach_onARoll;
+    stream >> ach_unstoppable;
+    stream >> ach_houseWatching;
+    stream >> ach_roughNight;
+    stream >> ach_rockBottom;
+    stream >> ach_pocketChange;
+    stream >> ach_comfortable;
+    stream >> ach_highRoller;
+    stream >> ach_millionaire;
+    stream >> ach_allIn;
+    stream >> ach_yolo;
+    stream >> ach_twentyOne;
+    stream >> ach_twiceAsNice;
+    stream >> ach_bust;
+    stream >> ach_houseAlwaysWins;
+    stream >> ach_debtFree;
+    stream >> ach_shopper;
+    stream >> ach_firstPayment;
+    stream >> ach_almostFree;
+    stream >> ach_halfway;
+    stream >> ach_bailout;
+    stream >> ach_dealersBane;
+    stream >> ach_patience;
+    stream >> ach_whale;
+    stream >> ach_soldEverything;
+    stream >> ach_risingStar;
+    stream >> ach_ascended;
+    stream >> ach_gambler;
+    stream >> ach_collector;
+    stream >> ach_bigSpender;
+    stream >> ach_untouchable;
+    stream >> ach_snakeEyes;
+    stream >> ach_perfectBlackjack;
+    stream >> ach_cleanSlate;
+    stream >> ach_highStakes;
+    stream >> ach_completionist;
+    stream >> ach_clutch;
+    stream >> ach_closeCall;
+    stream >> ach_mercyKiller;
+    stream >> ach_doubleOrNothing;
+    stream >> ach_perfectionist;
+    stream >> ach_ghost;
+    stream >> ach_comebackKid;
+    stream >> ach_debtSpecialist;
+    stream >> ach_fullHouse;
+    stream >> ach_superGambling;
+    stream >> nameChangeCount;
+    stream >> prestigeLevel;
+    stream >> prestigeReady;
+    stream >> hasDealersCut;
+    stream >> iouCount;
+    stream >> superGamblingEndingSeen;
+    stream >> playerName;
 }

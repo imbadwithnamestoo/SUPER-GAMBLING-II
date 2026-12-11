@@ -52,7 +52,18 @@ static std::string headerStars() {
     for (int i = 0; i < prestigeLevel; ++i) {
         row += T_PRICE + "★" + T_RESET;
     }
+    if (ach_superGambling) {
+        row += T_PRICE + "★" + T_RESET;
+    }
     return row;
+}
+
+static int headerStarCount() {
+    int count = prestigeLevel;
+    if (ach_superGambling) {
+        count++;
+    }
+    return count;
 }
 
 int main() {
@@ -61,7 +72,7 @@ int main() {
     std::srand(std::time(0));
     
     bool isNewGame = false;
-    std::ifstream checkFile("save.sav");
+    std::ifstream checkFile("save.vc");
     if (checkFile.is_open()) {
         checkFile.close();
         loadGame();
@@ -122,7 +133,7 @@ int main() {
                     std::string combined;
                     if (!stars.empty()) {
                         combined = T_SPECIAL + playerName + T_RESET + " " + stars + " | Chips: " + T_PRICE + formatNumber(totalChips) + T_RESET;
-                        for (int i = 0; i < prestigeLevel; ++i) {
+                        for (int i = 0; i < headerStarCount(); ++i) {
                             combined += " "; // Pad for the double-width star
                         }
                     } else {

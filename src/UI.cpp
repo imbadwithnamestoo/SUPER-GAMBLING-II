@@ -53,7 +53,7 @@ void printBoxLineLeft(const std::string& content, int boxWidth, int leftPadding)
               << std::endl;
 }
 
-void printBlackjackUI(const std::vector<Card>& playerHand, const std::vector<Card>& dealerHand, const std::string& dealerDialogue, bool hideFirstCard, bool showFinal) {
+void printBlackjackUI(const std::vector<Card>& playerHand, const std::vector<Card>& dealerHand, const std::string& dealerDialogue, bool hideFirstCard, bool showFinal, bool instantWin) {
     resetCursor();
     int termWidth = getTerminalWidth();
     int boxWidth = std::min(70, termWidth - 4);
@@ -106,7 +106,9 @@ void printBlackjackUI(const std::vector<Card>& playerHand, const std::vector<Car
         int dealerScore = calculateScore(dealerHand);
         int playerScore = calculateScore(playerHand);
 
-        if (playerScore > 21) {
+        if (instantWin) {
+            resultMsg = T_WIN + "*** THE IOU IS HONORED — YOU WIN! ***" + T_RESET;
+        } else if (playerScore > 21) {
             resultMsg = T_LOSS + "*** YOU BUSTED! DEALER WINS! ***" + T_RESET;
         } else if (dealerScore > 21) {
             resultMsg = T_WIN + "*** DEALER BUSTED! YOU WIN! ***" + T_RESET;
