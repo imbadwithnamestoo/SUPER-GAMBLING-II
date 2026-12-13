@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Technical Docs - Super Gambling II</title>
+  <meta name="description" content="Under the hood of Super Gambling II.">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main>
+    <div class="wrap">
+      <h1 class="page-title">Technical Docs</h1>
+      <p class="page-sub">How the machine works. For developers and tinkerers.</p>
+
+      <div class="box">
+        <div class="box-title">Index</div>
+        <ul>
+          <li><a href="architecture.html">Architecture</a> - Module map, data flow, and the global state model.</li>
+          <li><a href="deck.html">Deck & Dealing</a> - The 52-card deck, the 35% player bias, and dealer logic.</li>
+          <li><a href="payouts.html">Payouts & Resolution</a> - Win/loss order and multiplier stacking.</li>
+          <li><a href="save-format.html">Save Format</a> - VaultChip encryption and the save.vc layout.</li>
+          <li><a href="building.html">Building & Flags</a> - Makefile targets and compile-time options.</li>
+        </ul>
+      </div>
+
+      <div class="note">
+        The source code is available on <a href="https://github.com/imbadwithnamestoo/SUPER-GAMBLING-II">GitHub</a>. 
+        The docs assume you have a basic understanding of C++.
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Super Gambling II - a blackjack game about debt.</span>
+      <span><a href="https://github.com/imbadwithnamestoo/SUPER-GAMBLING-II">Source</a></span>
+    </div>
+  </footer>
+
+  <script src="../js/nav.js"></script>
+</body>
+</html>

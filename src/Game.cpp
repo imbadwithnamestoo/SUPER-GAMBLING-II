@@ -378,7 +378,7 @@ void playBlackjackGame() {
         std::cout << std::string(leftPadding, ' ') << "Press Enter to continue...";
         _getch();
         
-        std::remove("save.vc");
+        std::remove(getSaveFilePath().c_str());
         std::exit(0);
     }
     

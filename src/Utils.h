@@ -23,3 +23,5 @@ std::string sanitizeName(const std::string& input);
 void typewriterPrint(const std::string& text, int delayMs = 40);
 void setTextDelay(bool enabled);
 bool isTextDelayEnabled();
+
+std::string getSaveFilePath();

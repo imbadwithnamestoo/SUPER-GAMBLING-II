@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Changelog - Super Gambling II</title>
+  <meta name="description" content="Version history for Super Gambling II.">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+</head>
+<body>
+  <header class="site-header">
+    <!-- Nav injected by nav.js -->
+  </header>
+
+  <main>
+    <div class="wrap">
+      <h1 class="page-title">Changelog</h1>
+      <p class="page-sub">What changed, and when.</p>
+
+      <div class="spoiler open">
+        <button class="spoiler-toggle" style="font-size: 15px; color: var(--title); font-weight: bold; text-transform: uppercase;">
+          ▾ V1.5 <span style="color: var(--text-dim); font-weight: normal; text-transform: none; margin-left: 12px;">- The build system and save path update.</span>
+        </button>
+        <div class="spoiler-content">
+          <h3>Build System (Makefile)</h3>
+          <p>The game can now be properly installed system-wide, uninstalled, and compiled with build flags.</p>
+          <ul>
+            <li>Added a <code>Makefile</code> for Linux/macOS.</li>
+            <li><code>make</code> compiles the game.</li>
+            <li><code>sudo make install</code> installs to <code>/usr/local/bin</code>.</li>
+            <li><code>sudo make uninstall</code> removes the binary.</li>
+            <li>Added compiler flags: <code>make SAVE_FILE=alice.vc</code> and <code>make WITH_SAVE_CRYPTO=0</code>. (<a href="docs/building.html">Docs</a>)</li>
+          </ul>
+
+          <h3>XDG Save Directory</h3>
+          <p>The game no longer writes <code>save.vc</code> to the current working directory. It now saves to a proper per-user data directory, making system-wide installation viable.</p>
+          <ul>
+            <li>Save location is now <code>~/.local/share/supergambling/save.vc</code>.</li>
+            <li>Respects the <code>$XDG_DATA_HOME</code> environment variable if set.</li>
+            <li>The game automatically creates the directory if it does not exist.</li>
+          </ul>
+
+          <h3>Notes</h3>
+          <p class="c-dim" style="font-size:12px; margin-bottom:0;">Changing a build flag requires running <code>make clean</code> first. See the <a href="docs/building.html">Technical Docs</a> for full build instructions.</p>
+        </div>
+      </div>
+
+      <div class="spoiler">
+        <button class="spoiler-toggle" style="font-size: 15px; color: var(--text); font-weight: bold; text-transform: uppercase;">
+          ▸ V1.4 <span style="color: var(--text-dim); font-weight: normal; text-transform: none; margin-left: 12px;">- There is an actual end to all of this. You just have to earn it.</span>
+        </button>
+        <div class="spoiler-content">
+          <h3>New Ending</h3>
+          <p>Clearing Prestige 5 isn't the finish line anymore. The house wants to see everything.</p>
+          <p>To trigger the <strong>Super Gambling</strong> ending, you have to:</p>
+          <ul>
+            <li>Reach <strong>Prestige 5</strong> and clear your debt.</li>
+            <li>Unlock <strong>Completionist</strong> (every other achievement).</li>
+            <li>Own every item in the Black Market at once (all 5 passives + 3 of every one-time item).</li>
+          </ul>
+          <p>Pull that off and start a game to play the new <strong>Super Gambling</strong> ending, earn an extra <span class="c-yellow">★</span> next to your name in the main menu, and receive two <span class="c-yellow">★</span> items:</p>
+          <ul>
+            <li><strong>The Dealer's Cut ★</strong> <em>(Passive)</em>: The dealer's hidden card is always visible, plus a +25% bonus on all wins.</li>
+            <li><strong>The IOU ★</strong> <em>(One-time)</em>: Cash it in from the Items menu to instantly win the current hand.</li>
+          </ul>
+
+          <h3>VaultChip & Save System</h3>
+          <p>The old save format wasn't cutting it.</p>
+          <ul>
+            <li>Save file is now <code>save.vc</code> (replacing <code>save.sav</code>).</li>
+            <li>Replaced the old XOR cipher with <strong>VaultChip</strong>, custom encryption using a key-derived S-box, PRNG keystream, byte chaining, and Base64 encoding, with safer handling if a save fails to decrypt. (<a href="docs/save-format.html">Docs</a>)</li>
+            <li>Added standalone VaultChip cipher files and a CLI tool under <code>extras/vaultchip/</code>.</li>
+          </ul>
+
+          <h3>Overflow Protection</h3>
+          <p>High-roller runs shouldn't wrap into negative numbers.</p>
+          <ul>
+            <li>Chips, winnings, wagers, spending, and debt math are now clamped at <code>2,000,000,000</code> (<code>MAX_CHIPS</code>) using 64-bit payout calculations so massive numbers don't overflow.</li>
+          </ul>
+
+          <h3>Achievements</h3>
+          <p>10 new achievements, bringing the total to 50.</p>
+          <ul>
+            <li><strong>Clutch</strong>: Win a hand with exactly 21.</li>
+            <li><strong>Close Call</strong>: Win a hand on your last possible chip.</li>
+            <li><strong>Mercy Killer</strong>: Win with exactly 21 using 5 or more cards.</li>
+            <li><strong>Double or Nothing</strong>: Win 3 all-ins in a row.</li>
+            <li><strong>Perfectionist</strong>: Win 10 hands in a row without using items.</li>
+            <li><strong>Ghost</strong>: Win with dealer hidden (owning a reveal tool without using it).</li>
+            <li><strong>Comeback Kid</strong>: Win after dropping under 100 chips.</li>
+            <li><strong>Debt Specialist</strong>: Pay 500,000 total debt.</li>
+            <li><strong>Full House</strong>: Own 3 of every one-time item at once.</li>
+            <li><strong>Super Gambling</strong>: P5, all items, all achievements.</li>
+          </ul>
+          <p><strong>Completionist</strong> has been updated to require all 48 other standard achievements.</p>
+
+          <h3>Bug Fixes & Quality of Life</h3>
+          <ul>
+            <li><strong>Fixed Windows flickering.</strong> Screens now redraw cleanly with no flashing. Update Windows Terminal to the latest version to get the fix.</li>
+            <li><strong>Fixed Perfect Blackjack:</strong> Fixed an off-by-one check so it properly unlocks on the first hand of a run instead of the second.</li>
+            <li><strong>New stat & streak tracking:</strong> Added persistence for <code>currentAllInWinStreak</code>, <code>currentNoItemWinStreak</code>, <code>wasBrokeSinceLastWin</code>, and <code>superGamblingEndingSeen</code>.</li>
+            <li><strong>Cleanup:</strong> Removed leftover debug comments in the inventory screen and updated <code>README.md</code> for <code>save.vc</code>.</li>
+          </ul>
+
+          <h3>Notes</h3>
+          <p>The majority of content development is officially complete. v1.5 is still a planned update.</p>
+          <p>During the v1.3 update log, it was intentionally vague about the two items at the end of the game. The IOU and Dealer's Cut are those two items.</p>
+          <p>Save files from V1.3 (<code>save.sav</code>) will not load. Both the filename (<code>save.vc</code>) and the encryption changed, so you'll start fresh.</p>
+          <p><strong>The precompiled Windows binary uses slightly different code than the repo.</strong> The repo is tuned for Linux; the Windows build patches several platform-specific bugs on top of it, including the UTF-8 console setup that stops the whole UI from rendering as unreadable <code>ΓòöΓòÉ</code> garbage, and the redraw fix that stops the screen flickering on every keypress. If you build from source on Windows without those patches, the game is effectively unplayable.</p>
+          <p class="c-dim" style="font-size:12px; margin-bottom:0;">Still tested mostly on Linux. You know how it goes.</p>
+        </div>
+      </div>
+
+      <div class="spoiler">
+        <button class="spoiler-toggle" style="font-size: 15px; color: var(--text); font-weight: bold; text-transform: uppercase;">
+          ▸ V1.3 <span style="color: var(--text-dim); font-weight: normal; text-transform: none; margin-left: 12px;">- The house is expanding.</span>
+        </button>
+        <div class="spoiler-content">
+          <h3>The Sell System</h3>
+          <p>The Black Market now has <strong>Buy</strong> and <strong>Sell</strong> tabs. You can pawn your items back, but the house doesn't buy from the broke.</p>
+          <ul>
+            <li><strong>Requires 5,000 chips</strong> to sell items.</li>
+            <li>You pick the exact item you want to sell, see its refund value, and confirm.</li>
+            <li>Items refund at <strong>40% of their base price</strong>.</li>
+            <li><strong>House's Mercy</strong> sells for a flat 2,500 (because its price scales, its refund doesn't).</li>
+          </ul>
+
+          <h3>Prestige</h3>
+          <p>The debt never really ends. You just start over with more of it.</p>
+          <ul>
+            <li>Added <strong>Prestige Levels 1 through 5</strong>. Unlocks after clearing your debt once.</li>
+            <li>Prestige resets your chips (to 250), your debt, and your current streaks. It keeps your stats, your items, your achievements, and your name.</li>
+            <li>The starting debt scales aggressively:
+              <ul>
+                <li><strong>P1:</strong> 150,000</li>
+                <li><strong>P2:</strong> 350,000</li>
+                <li><strong>P3:</strong> 550,000</li>
+                <li><strong>P4:</strong> 800,000</li>
+                <li><strong>P5:</strong> 1,000,000</li>
+              </ul>
+            </li>
+            <li>You earn a <strong>star (★)</strong> for every prestige level. They show up next to your name in the main menu and Profile.</li>
+            <li>You must clear the debt at your current prestige before you can prestige again.</li>
+          </ul>
+
+          <h3>The Endgame</h3>
+          <p>Something is waiting at Prestige 5.</p>
+          <p>Clear the 1M debt at the top of the ladder, and the house will make it worth your while. Two items.</p>
+          <p>You'll know them when you see them. They have <strong>★</strong> next to their names.</p>
+
+          <h3>Inventory Descriptions</h3>
+          <p>You can now scroll through your inventory and press Enter on any item to read what it actually does. The new items are in there too.</p>
+
+          <h3>Name Changes</h3>
+          <p>The first name you set at the ending is free. Changing it afterward costs chips, and the price climbs every time:</p>
+          <ul>
+            <li>1st change: 500</li>
+            <li>2nd: 1,000</li>
+            <li>3rd: 2,500</li>
+            <li>4th: 5,000</li>
+            <li>5th: 10,000</li>
+            <li>6th+: 25,000</li>
+          </ul>
+          <p>The Change Name option is locked until you've beaten the game at least once.</p>
+
+          <h3>Dialogue</h3>
+          <p>The endings change depending on your prestige level. Beyond it is for you to find out.</p>
+          <p>Prestige also unlocks new opening dialogue for every tier. The dealer gets progressively more familiar with you. He won't explain why.</p>
+
+          <h3>Achievements</h3>
+          <p><strong>10 new achievements</strong>, bringing the total to 40.</p>
+          <ul>
+            <li><strong>Rising Star</strong>: Reach Prestige 3.</li>
+            <li><strong>Ascended</strong>: Reach maximum prestige.</li>
+            <li><strong>Gambler</strong>: Play 10 hands.</li>
+            <li><strong>Collector</strong>: Own every passive item at once.</li>
+            <li><strong>Big Spender</strong>: Spend 50,000 chips in the Black Market.</li>
+            <li><strong>Untouchable</strong>: Win a hand without using items.</li>
+            <li><strong>Snake Eyes</strong>: Lose with exactly 22.</li>
+            <li><strong>Perfect Blackjack</strong>: Blackjack on your first hand of a run.</li>
+            <li><strong>Clean Slate</strong>: Complete a prestige.</li>
+            <li><strong>High Stakes</strong>: Win an all-in at Prestige 3+.</li>
+          </ul>
+
+          <h3>Quality of Life</h3>
+          <ul>
+            <li><strong>Main menu header</strong> now has three layouts: fresh game, mid-run post-beaten, and cleared (no debt). Chips and debt are always visible.</li>
+            <li><strong>Save file</strong> is now <code>save.sav</code>.</li>
+            <li><strong>Quit</strong> now saves the game before exiting.</li>
+            <li>New stat tracking for <code>totalSpent</code> and <code>handsSincePrestige</code>, saved across sessions.</li>
+          </ul>
+
+          <h3>Notes</h3>
+          <p>Save files from V1.2 <strong>will not load</strong>. The format changed. You'll start fresh.</p>
+          <p class="c-dim" style="font-size:12px; margin-bottom:0;">Still tested mostly on Linux. You know how it goes.</p>
+        </div>
+      </div>
+
+      <div class="spoiler">
+        <button class="spoiler-toggle" style="font-size: 15px; color: var(--text); font-weight: bold; text-transform: uppercase;">
+          ▸ V1.2 <span style="color: var(--text-dim); font-weight: normal; text-transform: none; margin-left: 12px;">- We are watching closer now.</span>
+        </button>
+        <div class="spoiler-content">
+          <h3>New items</h3>
+          <ul>
+            <li><strong>High Roller's Chip</strong> (6,000 chips): Passive. Bet 90%+ of your stack, and wins pay 3x instead of 2x.</li>
+            <li><strong>Debt Collector's Cut</strong> (8,000 chips): Passive. Debt payments are 10% more effective.</li>
+            <li><strong>Stacked Deck</strong> (1,500 chips, max 3): One-time. Slip a +1 card into your hand. Once per hand.</li>
+            <li><strong>Mulligan</strong> (5,000 chips, max 3): One-time. Throw back your last hit card. Once per hand.</li>
+          </ul>
+          <p><strong>Item caps:</strong> Consumables (Card Counter, Stacked Deck, Mulligan, House's Mercy) are now capped at 3 each. No hoarding.</p>
+
+          <h3>Achievements</h3>
+          <p>9 new achievements, bringing the total to 29. Includes an overall counter (<code>Unlocked: X / 29</code>), and better pagination.</p>
+
+          <h3>Profile & Stats</h3>
+          <ul>
+            <li>Added <strong>Biggest Bet</strong>, <strong>Average Bet</strong>, and <strong>Net Profit</strong> to Advanced Statistics.</li>
+            <li>Profile displays current version.</li>
+          </ul>
+
+          <h3>Dialogue</h3>
+          <p>More than 40 new dialogue lines added. The dealer has new reactions for minimum bets, opening hands, pushes, and other scenarios.</p>
+
+          <h3>Notes</h3>
+          <p>Still tested mostly on Linux. You know how it goes.</p>
+          <p class="c-dim" style="font-size:12px; margin-bottom:0;">This is the last planned update that focuses solely on content expansion.</p>
+        </div>
+      </div>
+
+      <div class="spoiler">
+        <button class="spoiler-toggle" style="font-size: 15px; color: var(--text); font-weight: bold; text-transform: uppercase;">
+          ▸ V1.1 <span style="color: var(--text-dim); font-weight: normal; text-transform: none; margin-left: 12px;">- The post-game update. It expands the endgame, adds achievements, and triples the dealer's vocabulary.</span>
+        </button>
+        <div class="spoiler-content">
+          <h3>Achievements</h3>
+          <p>20 achievements tracking progression, streaks, wealth, betting behavior, and blackjack milestones. Viewable from the main menu with pagination.</p>
+
+          <h3>New items</h3>
+          <ul>
+            <li><strong>House's Mercy</strong> (10,000 chips, doubles each purchase): One-time. Survive bankruptcy once. Receive 250 chips, debt +25,000. Post-victory: 10,000 flat, 1,000 chips received, no debt increase.</li>
+            <li><strong>Lucky Streak</strong> (3,500 chips): Passive. +10% bonus on winnings per consecutive win. Caps at +50% (5 wins). Resets on loss or push. Stacks with Lucky Charm.</li>
+          </ul>
+          <p><strong>Rebalanced:</strong> Lucky Charm: 500 to 2,000 chips.</p>
+
+          <h3>Profile expansion</h3>
+          <p>New <strong>Advanced Statistics</strong> page with biggest win/loss, total wagered, total won/lost, debt paid, blackjacks, busts, pushes, all-ins, longest loss streak, and more.</p>
+          <p>Profile also shows current streak and best win streak.</p>
+          <p>New <strong>Change Name</strong> option for setting your player name after beating the game.</p>
+
+          <h3>Player name</h3>
+          <p>Beating the game unlocks a name prompt. Up to 8 characters.</p>
+          <p>Once named:</p>
+          <ul>
+            <li>Main menu header swaps <code>Chips / Debt</code> for <code>[name] | Chips</code>.</li>
+            <li>Dealer uses your name in specific post-victory lines.</li>
+            <li>Name is changeable in Profile.</li>
+          </ul>
+
+          <h3>Dialogue expansion</h3>
+          <p>All dialogue moved to its own file. Expanded from ~40 lines to ~150 across 17+ categories. That's roughly 110 new lines of dealer dialogue.</p>
+          <p>Expanded pools include opening lines, wins, losses, dealer busts, pushes, all-in outcomes, min bet reactions, and huge bet reactions.</p>
+          <p>New categories include big bet losses, and a full set of post-victory pools. The dealer stops calling you "kid" and starts treating you like a person. Your name appears in specific lines after you've been named.</p>
+
+          <h3>Balance changes</h3>
+          <p>The climb to 100K was harsh. V1.1 changes that. Some things were adjusted.</p>
+          <p><strong>Deck bias:</strong></p>
+          <ul>
+            <li>The deck (sometimes) shifts in your favor when you're close to busting.</li>
+            <li>Player draws only.</li>
+          </ul>
+          <p><strong>Dealer debuffs:</strong></p>
+          <ul>
+            <li>Hits until 16 instead of 17.</li>
+            <li>Dealer bust pays 2.5x instead of 2x.</li>
+            <li>Cannot open with 20 or 21.</li>
+          </ul>
+
+          <h3>Bug fixes</h3>
+          <ul>
+            <li>Betting and Pay Debt reject decimals, fractions, letters, negative numbers.</li>
+            <li>Input buffer flushing prevents ghost keypresses.</li>
+            <li>Duplicate symbol fixes (<code>readInt</code>, <code>sanitizeName</code> moved to Utils).</li>
+          </ul>
+
+          <h3>Notes</h3>
+          <p>Your save is stored in <code>save.txt</code>. <strong>Save format changed in V1.1</strong>. Delete your old save if upgrading from V1.0. The save file is encrypted.</p>
+          <p class="c-dim" style="font-size:12px; margin-bottom:0;">Tested more on Linux than Windows. If something's broken, that's probably why.</p>
+        </div>
+      </div>
+
+      <div class="spoiler">
+        <button class="spoiler-toggle" style="font-size: 15px; color: var(--text); font-weight: bold; text-transform: uppercase;">
+          ▸ V1.0 <span style="color: var(--text-dim); font-weight: normal; text-transform: none; margin-left: 12px;">- You owe the house 100 grand. That's it. That's the whole pitch.</span>
+        </button>
+        <div class="spoiler-content">
+          <h3>What's in it</h3>
+          <ul>
+            <li>Blackjack.</li>
+            <li>Three items in the Black Market.</li>
+            <li>A profile.</li>
+            <li>A debt.</li>
+          </ul>
+
+          <h3>Download</h3>
+          <p>Pre-compiled binaries are in the assets below. Or build from source:</p>
+          <pre><code>g++ -std=c++11 -o SuperGambling2 main.cpp src/*.cpp</code></pre>
+
+          <h3>Controls</h3>
+          <p>Arrow keys. Enter. That's it.</p>
+
+          <h3>Notes</h3>
+          <p>Your save is stored in <code>save.txt</code>. Delete it if you want to start over. It's encrypted to discourage tampering.</p>
+          <p>Tested more on Linux than Windows. If something's broken, that's probably why.</p>
+          <p>The Windows .exe is built from the same source with minor platform-specific tweaks not included in the repo.</p>
+
+          <h3>What's next</h3>
+          <p class="c-dim" style="font-size:12px; margin-bottom:0;">More of everything.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Super Gambling II - a blackjack game about debt.</span>
+      <span><a href="https://github.com/imbadwithnamestoo/SUPER-GAMBLING-II">Source</a></span>
+    </div>
+  </footer>
+
+  <script src="js/nav.js"></script>
+  <script src="js/spoiler.js"></script>
+</body>
+</html>

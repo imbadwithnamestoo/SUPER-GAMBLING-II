@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Items - Super Gambling II</title>
+  <meta name="description" content="Every Black Market item, cost, effect, and sell value.">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+</head>
+<body>
+  <header class="site-header">
+    <!-- Nav injected by nav.js -->
+  </header>
+
+  <main>
+    <div class="wrap">
+      <h1 class="page-title">Items</h1>
+      <p class="page-sub">Everything in the Black Market, plus the two prestige rewards.</p>
+
+      <h2>Passive items</h2>
+      <p>Owned once. Effect applies automatically while owned.</p>
+      <table>
+        <thead>
+          <tr><th>Item</th><th>Cost</th><th>Effect</th><th>Sell</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Lucky Charm</strong></td>
+            <td class="c-yellow">2,000</td>
+            <td>+10% on all win payouts.</td>
+            <td class="c-dim">800</td>
+          </tr>
+          <tr>
+            <td><strong>Lucky Streak</strong></td>
+            <td class="c-yellow">3,500</td>
+            <td>+10% per consecutive win, capped at +50% (5 wins). Resets on loss or push.</td>
+            <td class="c-dim">1,400</td>
+          </tr>
+          <tr>
+            <td><strong>Insurance Policy</strong></td>
+            <td class="c-yellow">2,000</td>
+            <td>Refund 10% of a lost bet.</td>
+            <td class="c-dim">800</td>
+          </tr>
+          <tr>
+            <td><strong>High Roller's Chip</strong></td>
+            <td class="c-yellow">6,000</td>
+            <td>Betting 90%+ of your chips pays 3x instead of 2x. (<a href="docs/payouts.html">Details</a>)</td>
+            <td class="c-dim">2,400</td>
+          </tr>
+          <tr>
+            <td><strong>Debt Collector's Cut</strong></td>
+            <td class="c-yellow">8,000</td>
+            <td>Debt payments are 10% more effective.</td>
+            <td class="c-dim">3,200</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>One-time items</h2>
+      <p>Consumed when used. Stackable up to 3 each (except the IOU).</p>
+      <table>
+        <thead>
+          <tr><th>Item</th><th>Cost</th><th>Effect</th><th>Sell</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Card Counter</strong></td>
+            <td class="c-yellow">1,000</td>
+            <td>Reveal the dealer's hidden card for the current hand.</td>
+            <td class="c-dim">400</td>
+          </tr>
+          <tr>
+            <td><strong>Stacked Deck</strong></td>
+            <td class="c-yellow">1,500</td>
+            <td>Add a +1 card to your hand. Once per hand.</td>
+            <td class="c-dim">600</td>
+          </tr>
+          <tr>
+            <td><strong>Mulligan</strong></td>
+            <td class="c-yellow">5,000</td>
+            <td>Redraw your last hit. Once per hand, and only after you've hit.</td>
+            <td class="c-dim">2,000</td>
+          </tr>
+          <tr>
+            <td><strong>House's Mercy</strong></td>
+            <td class="c-yellow">10,000+</td>
+            <td>Survive bankruptcy once: +250 chips, +25,000 debt.</td>
+            <td class="c-dim">2,500</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>House's Mercy pricing</h2>
+      <p>
+        Mercy is the only item whose price scales with how many you own. Before
+        you've beaten the game, the cost doubles per copy:
+      </p>
+      <table>
+        <thead>
+          <tr><th>Owned</th><th>Cost</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>0</td><td class="c-yellow">10,000</td></tr>
+          <tr><td>1</td><td class="c-yellow">20,000</td></tr>
+          <tr><td>2</td><td class="c-yellow">40,000</td></tr>
+          <tr><td>3 (max)</td><td class="c-yellow">80,000</td></tr>
+        </tbody>
+      </table>
+      <p class="c-dim" style="font-size:12px;">
+        After you've beaten the game once, Mercy costs a flat 10,000.
+      </p>
+
+      <h2>Selling</h2>
+      <p>
+        The Black Market has a Sell tab. You can sell any owned item back for
+        the price listed above. The Sell tab requires you to have at least
+        5,000 chips to open (the game's way of making sure you're not selling
+        to survive).
+      </p>
+      <p class="note">
+        Selling your last item unlocks the <strong>Sold Everything</strong> achievement.
+      </p>
+
+      <h2>Prestige rewards</h2>
+      <p>These can't be bought. They're awarded for reaching max prestige and clearing the game fully.</p>
+
+      <div class="spoiler">
+        <button class="spoiler-toggle">▸ Show prestige rewards (spoilers)</button>
+        <div class="spoiler-content">
+          <table>
+            <thead>
+              <tr><th>Item</th><th>How to get</th><th>Effect</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>The Dealer's Cut ★</strong></td>
+                <td>Reach prestige 5 and clear the Super Gambling ending.</td>
+                <td>Dealer's hidden card is always visible. +25% on all win payouts.</td>
+              </tr>
+              <tr>
+                <td><strong>The IOU ★</strong></td>
+                <td>Awarded with the Super Gambling ending (one copy per run).</td>
+                <td>Instantly win the current hand. Consumed on use.</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="c-dim" style="font-size:12px;">
+            The IOU is a one-time "get out of this hand" card. You start with
+            zero copies; the Super Gambling ending grants one.
+          </p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Super Gambling II - a blackjack game about debt.</span>
+      <span><a href="https://github.com/imbadwithnamestoo/SUPER-GAMBLING-II">Source</a></span>
+    </div>
+  </footer>
+
+  <script src="js/nav.js"></script>
+  <script src="js/spoiler.js"></script>
+</body>
+</html>

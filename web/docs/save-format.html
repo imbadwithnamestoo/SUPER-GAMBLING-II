@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Save Format & VaultChip - Super Gambling II</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main>
+    <div class="wrap">
+      <h1 class="page-title">Save Format & VaultChip</h1>
+      <p class="page-sub"><a href="index.html">← Back to Docs</a></p>
+
+      <p>
+        The game does not use a standard database or a third-party encryption library. The save file (<code>save.vc</code>) is a flat text stream that is encrypted using a custom, symmetric cipher named <strong>VaultChip</strong>.
+      </p>
+
+      <div class="box">
+        <div class="box-title">Source Code</div>
+        <p>
+          The VaultChip implementation is available as a standalone library and CLI tool in the repository under <code>extras/vaultchip/</code>.
+        </p>
+        <ul>
+          <li><code>cipher.h</code> / <code>cipher.cpp</code> - The core encryption logic.</li>
+          <li><code>cli.cpp</code> - A command-line tool to encrypt/decrypt strings manually.</li>
+        </ul>
+      </div>
+
+      <h2>1. The Plaintext Layout</h2>
+      <p>
+        Before encryption, the game state is serialized into a single string. Each variable is written on a new line in a strict, hard-coded order. If you compile the game with <code>WITH_SAVE_CRYPTO=0</code>, you can read this plaintext directly.
+      </p>
+      <p>The save layout starts like this:</p>
+      <pre><code>totalChips (int)
+totalDebt (int)
+hasLuckyCharm (bool: 0 or 1)
+hasLuckyStreak (bool)
+...
+playerName (string)
+</code></pre>
+      <p class="note">
+        Because the data is read back with the standard <code>>></code> stream operator, adding or removing a variable in the middle of this list will completely corrupt existing save files.
+      </p>
+
+      <h2>2. VaultChip Encryption Pipeline</h2>
+      <p>
+        The <code>VaultChip::encrypt()</code> function converts the plaintext into a byte array and passes it through three distinct layers: an S-Box substitution, a keystream XOR, and byte chaining. Finally, the bytes are encoded to Base64.
+      </p>
+
+      <h3>The S-Box (Substitution Box)</h3>
+      <p>
+        VaultChip does not use standard AES. It builds a custom 256-byte S-Box using a key derived from the string <code>"SuperGamblingII"</code>. 
+      </p>
+      <p>
+        The algorithm initializes an array of 0-255, then uses a xorshift PRNG to randomly shuffle the bytes across 4 passes. The seed for the PRNG is mixed with the key string. This ensures that every byte value is mapped to a different value unpredictably.
+      </p>
+
+      <h3>The Keystream & Chaining</h3>
+      <p>
+        After substitution, the cipher applies a PRNG keystream and byte chaining (similar to Cipher Block Chaining, or CBC). 
+      </p>
+      <p>
+        For every byte in the plaintext array, the game does the following:
+      </p>
+      <ol>
+        <li>Takes the plaintext byte.</li>
+        <li>Adds its position index and the previous encrypted byte (the "chain").</li>
+        <li>Passes it through the S-Box.</li>
+        <li>Adds the PRNG keystream byte.</li>
+        <li>Saves the result as the new chain.</li>
+      </ol>
+      <p>Here is the exact encryption loop from <code>cipher.cpp</code>:</p>
+      <pre><code>uint8_t ks = nextKeystream(state);
+uint8_t pos = static_cast&lt;uint8_t&gt;(i &amp; 0xFF);
+
+if (mode == 0) { // Encrypt
+    uint8_t mixed = sbox[(input[i] + pos + chain) &amp; 0xFF];
+    uint8_t result = static_cast&lt;uint8_t&gt;((mixed + ks) &amp; 0xFF);
+    out[i] = result;
+    chain = result;
+}</code></pre>
+      <p class="note">
+        This chaining means that changing a single character in the middle of your save file will completely scramble every byte after it, making manual tampering incredibly difficult.
+      </p>
+
+      <h2>3. Base64 Encoding</h2>
+      <p>
+        The encrypted byte array is passed through a standard Base64 encoder. This is done purely for formatting. It ensures the save file is a safe, printable ASCII string that can be read by standard text editors without breaking.
+      </p>
+      <p>
+        When the game loads, it reverses this entire process: Base64 decode, inverse S-Box, subtract keystream, and reverse chaining.
+      </p>
+
+      <h2>Decrypting a Save Manually</h2>
+      <p>
+        If you want to read a save file or edit it, you can use the CLI tool provided in the repo.
+      </p>
+      <ol>
+        <li>Navigate to <code>extras/vaultchip/</code>.</li>
+        <li>Compile the tool: <code>g++ cli.cpp cipher.cpp -o vaultchip</code></li>
+        <li>Run it interactively: <code>./vaultchip interactive</code></li>
+        <li>Paste your <code>save.vc</code> content and use the key <code>SuperGamblingII</code>.</li>
+      </ol>
+
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Super Gambling II - a blackjack game about debt.</span>
+      <span><a href="https://github.com/imbadwithnamestoo/SUPER-GAMBLING-II">Source</a></span>
+    </div>
+  </footer>
+
+  <script src="../js/nav.js"></script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payouts & Resolution - Super Gambling II</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main>
+    <div class="wrap">
+      <h1 class="page-title">Payouts & Resolution</h1>
+      <p class="page-sub"><a href="index.html">← Back to Docs</a></p>
+
+      <p>
+        When a hand ends, <code>playBlackjackGame()</code> processes the outcome in a strict order. It does not use a standard casino payout table; instead, it calculates a <code>long long winnings</code> variable based on the player's items and bet size.
+      </p>
+
+      <h2>Resolution Order</h2>
+      <p>Before any payouts occur, the game checks the win/loss state in this exact order:</p>
+      <ol>
+        <li><strong>Instant Win (IOU):</strong> If the <code>instantWin</code> flag is true (the player used the IOU item), the player wins regardless of their score. The loop skips the dealer's turn.</li>
+        <li><strong>Player Bust:</strong> If <code>playerScore > 21</code>, the player loses.</li>
+        <li><strong>Dealer Bust:</strong> If <code>dealerScore > 21</code>, the player wins.</li>
+        <li><strong>Comparison:</strong> If <code>playerScore > dealerScore</code>, the player wins. If <code>playerScore < dealerScore</code>, the dealer wins. If equal, it is a push.</li>
+      </ol>
+
+      <h2>The Base Multiplier</h2>
+      <p>The base winnings depend on how the hand was won:</p>
+      <ul>
+        <li><strong>Standard Win:</strong> <code>currentBet * 2</code></li>
+        <li><strong>Dealer Bust:</strong> <code>(currentBet * 5 + 1) / 2</code> (This evaluates to 2.5x, with the <code>+ 1</code> preventing integer division rounding issues).</li>
+        <li><strong>Instant Win (IOU):</strong> <code>currentBet * 2</code></li>
+      </ul>
+
+      <h2>High Roller's Chip</h2>
+      <p>
+        If the player owns the <strong>High Roller's Chip</strong> and bets at least 90% of their maximum available chips for that hand, the base multiplier changes.
+      </p>
+      <pre><code>bool highRoller = hasHighRollerChip &amp;&amp; currentBet * 10 &gt;= maxBet * 9;
+long long winnings = highRoller ? (long long)currentBet * 3 : (long long)currentBet * 2;</code></pre>
+      <p>
+        If the High Roller's Chip triggers, <strong>it overrides the Dealer Bust 2.5x multiplier</strong>. An all-in against a dealer bust pays 3x, not 2.5x.
+      </p>
+
+      <h2>Item Stacking (The Math)</h2>
+      <p>
+        After the base winnings are calculated, the game applies passive item bonuses. All bonuses are additive and applied sequentially to the <code>winnings</code> variable.
+      </p>
+      <pre><code>// 1. Lucky Charm (+10%)
+if (hasLuckyCharm) {
+    winnings += winnings / 10;
+}
+
+// 2. Lucky Streak (+10% per win, capped at +50%)
+if (hasLuckyStreak) {
+    int streakBonus = std::min(currentWinStreak, 5) * 10;
+    winnings += winnings * streakBonus / 100;
+}
+
+// 3. The Dealer's Cut (+25%)
+if (hasDealersCut) {
+    winnings += winnings / 4;
+}</code></pre>
+      
+      <p>
+        Because these are applied sequentially, they compound. A base 1,000 chip win with all three active looks like this:
+      </p>
+      <ol>
+        <li>Base: 1,000</li>
+        <li>Lucky Charm: <code>1000 + (1000 / 10) = 1,100</code></li>
+        <li>Lucky Streak (5 wins): <code>1100 + (1100 * 50 / 100) = 1,650</code></li>
+        <li>Dealer's Cut: <code>1650 + (1650 / 4) = 2,062</code></li>
+      </ol>
+
+      <h2>Losses & Pushes</h2>
+      <p>
+        If the player loses, <code>totalChipsLost</code> is increased by the bet amount. If the player owns an <strong>Insurance Policy</strong>, they are refunded 10% of the lost bet:
+      </p>
+      <pre><code>if (hasInsurancePolicy) {
+    int refund = currentBet / 10;
+    totalChips = addClamped(totalChips, refund);
+}</code></pre>
+      <p>
+        If the hand is a push, the player simply gets their <code>currentBet</code> added back to <code>totalChips</code>. No win or loss multipliers apply.
+      </p>
+
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Super Gambling II - a blackjack game about debt.</span>
+      <span><a href="https://github.com/imbadwithnamestoo/SUPER-GAMBLING-II">Source</a></span>
+    </div>
+  </footer>
+
+  <script src="../js/nav.js"></script>
+</body>
+</html>

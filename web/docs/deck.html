@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Deck & Dealing - Super Gambling II</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main>
+    <div class="wrap">
+      <h1 class="page-title">Deck & Dealing</h1>
+      <p class="page-sub"><a href="index.html">← Back to Docs</a></p>
+
+      <p>
+        The game uses a standard 52-card deck, but the dealing logic is not entirely standard. There are deliberate biases applied to the player's draws and strict restrictions placed on the dealer's opening hand.
+      </p>
+
+      <h2>Deck Generation & Shuffle</h2>
+      <p>
+        The deck is generated in <code>Game.cpp</code> by iterating through 4 suits (<code>♥, ♦, ♣, ♠</code>) and 13 ranks. The numeric value of each card is mapped directly (2-10 are face value, J/Q/K are 10, A is 11).
+      </p>
+      <p>
+        The deck is shuffled once per hand using a Mersenne Twister seeded from <code>std::random_device</code>:
+      </p>
+      <pre><code>void shuffleDeck(std::vector&lt;Card&gt;&amp; deck) {
+    std::random_device rd;
+    std::mt19937 g(rd());
+    std::shuffle(deck.begin(), deck.end(), g);
+}</code></pre>
+      <p class="note">
+        Because the RNG is seeded from the OS's entropy pool, each shuffle is unique. The deck is never reshuffled mid-hand; it is a continuous stream of cards that is discarded at the end of the round.
+      </p>
+
+      <h2>The Dealer Opening</h2>
+      <p>
+        The dealer cannot open with a 20 or 21. This is a direct balance decision to prevent the dealer from instantly winning before the player can act.
+      </p>
+      <p>
+        When <code>dealDealerOpening()</code> is called, it draws two cards and calculates the score. If the score is 20 or 21, it pushes both cards back into the bottom of the deck and draws again.
+      </p>
+      <pre><code>void dealDealerOpening(std::vector&lt;Card&gt;&amp; deck, std::vector&lt;Card&gt;&amp; hand) {
+    while (true) {
+        Card c1 = deck.back(); deck.pop_back();
+        Card c2 = deck.back(); deck.pop_back();
+
+        std::vector&lt;Card&gt; temp = {c1, c2};
+        int score = calculateScore(temp);
+
+        if (score != 20 &amp;&amp; score != 21) {
+            hand.push_back(c1);
+            hand.push_back(c2);
+            return;
+        }
+        
+        // Put them back at the bottom of the deck and try again
+        deck.insert(deck.begin(), c1);
+        deck.insert(deck.begin(), c2);
+    }
+}</code></pre>
+
+      <h2>The Player Bias (dealCardBiased)</h2>
+      <p>
+        When the player draws a card (either the initial deal or a Hit), the game does not use the standard <code>dealCard()</code> function. It uses <code>dealCardBiased()</code>.
+      </p>
+      <p>
+        This function peeks at the top card of the deck. If the player's current score is <strong>14 or higher</strong>, there is a <strong>35% chance</strong> the game will force a "safe" card.
+      </p>
+      <p>
+        If the bias triggers, it scans the entire remaining deck for a card that will not bust the player. If it finds at least one, it swaps that safe card with the card on top of the deck before dealing it.
+      </p>
+      <pre><code>void dealCardBiased(std::vector&lt;Card&gt;&amp; deck, std::vector&lt;Card&gt;&amp; hand) {
+    Card card = deck.back();
+    deck.pop_back();
+
+    int score = calculateScore(hand);
+
+    if (score >= 14) {
+        if (std::rand() % 100 &lt; 35) {
+            std::vector&lt;size_t&gt; safeIndices;
+            for (size_t i = 0; i &lt; deck.size(); ++i) {
+                if (score + deck[i].value &lt;= 21) {
+                    safeIndices.push_back(i);
+                }
+            }
+
+            if (!safeIndices.empty()) {
+                size_t pick = std::rand() % safeIndices.size();
+                std::swap(deck[pick], card);
+            }
+        }
+    }
+
+    hand.push_back(card);
+}</code></pre>
+      <p class="note">
+        This bias <strong>only applies to the player</strong>. The dealer uses standard <code>dealCard()</code> and is fully capable of busting.
+      </p>
+
+      <h2>The Dealer AI</h2>
+      <p>
+        The dealer's drawing logic is hard-coded in the main game loop. The dealer will hit until their score reaches <strong>16</strong>. 
+      </p>
+      <p>
+        If the dealer has 15, they will draw. If they have 16, they will stand. This is slightly more forgiving than standard casino rules, where dealers usually stand on 17. 
+      </p>
+
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Super Gambling II - a blackjack game about debt.</span>
+      <span><a href="https://github.com/imbadwithnamestoo/SUPER-GAMBLING-II">Source</a></span>
+    </div>
+  </footer>
+
+  <script src="../js/nav.js"></script>
+</body>
+</html>

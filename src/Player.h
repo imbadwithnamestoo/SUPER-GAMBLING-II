@@ -1,9 +1,16 @@
 #pragma once
 #include <string>
 
+#ifndef SAVE_FILE_NAME
+#define SAVE_FILE_NAME "save.vc"
+#endif
+#ifndef WITH_SAVE_CRYPTO
+#define WITH_SAVE_CRYPTO 1
+#endif
+
 const int STARTING_DEBT = 100000;
 const int MAX_CHIPS = 2000000000;
-const std::string GAME_VERSION = "V1.4";
+const std::string GAME_VERSION = "V1.5";
 
 extern int totalChips;
 extern int totalDebt;

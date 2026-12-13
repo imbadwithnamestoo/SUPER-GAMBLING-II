@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Architecture - Super Gambling II</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main>
+    <div class="wrap">
+      <h1 class="page-title">Architecture</h1>
+      <p class="page-sub"><a href="index.html">← Back to Docs</a></p>
+
+      <p>
+        <em>Super Gambling II</em> is a single-threaded, terminal-based C++ application. It does not use an external UI framework, a database, or an object-oriented state manager. Everything is driven by standard input/output and a shared global state.
+      </p>
+
+      <div class="box">
+        <div class="box-title">The Global State Model</div>
+        <p>
+          The most important architectural decision in the codebase is that <strong>the game does not have a Game class</strong>. Instead, all persistent state lives as global variables in <code>Player.cpp</code> and is exposed via <code>Player.h</code> using the <code>extern</code> keyword.
+        </p>
+        <p>Any file that includes <code>Player.h</code> can read or modify your chips, debt, items, and achievements. For example:</p>
+        <pre><code>// Inside Player.h
+extern int totalChips;
+extern int totalDebt;
+extern int currentWinStreak;
+
+// Inside Game.cpp
+totalChips = subClamped(totalChips, currentBet);</code></pre>
+        <p>
+          This means there is no encapsulation. The UI, the game loop, and the save system all mutate the same global memory. It is a classic "C-style" architecture.
+        </p>
+      </div>
+
+      <h2>Module Map</h2>
+      <p>The codebase is split into specific files, each handling a distinct domain:</p>
+      
+      <table>
+        <thead>
+          <tr><th>File</th><th>Responsibility</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>main.cpp</code></td>
+            <td>The entry point. Initializes the seed, loads the game, runs the main menu loop, and routes the user to the sub-menus (Shop, Profile, Game).</td>
+          </tr>
+          <tr>
+            <td><code>Game.cpp</code></td>
+            <td>The core blackjack loop. Handles deck generation, biased dealing, player actions (Hit/Stand/Items), dealer AI, and the entire payout logic.</td>
+          </tr>
+          <tr>
+            <td><code>Player.cpp</code></td>
+            <td>Houses all global state. Contains the <code>saveGame()</code> and <code>loadGame()</code> serialization, the <code>VaultChip</code> encryption engine, and the achievement unlock logic.</td>
+          </tr>
+          <tr>
+            <td><code>UI.cpp</code></td>
+            <td>The visual engine. Contains the logic for drawing the ASCII boxes, centering text, handling ANSI color codes, and calculating terminal widths.</td>
+          </tr>
+          <tr>
+            <td><code>Shop.cpp</code></td>
+            <td>The Black Market. Handles buying, selling, and validating item costs.</td>
+          </tr>
+          <tr>
+            <td><code>Profile.cpp</code></td>
+            <td>The profile menu. Handles debt payments, name changes, and displaying advanced statistics.</td>
+          </tr>
+          <tr>
+            <td><code>Prestige.cpp</code></td>
+            <td>The prestige loop. Checks if the player is eligible and handles the reset of chips/debt.</td>
+          </tr>
+          <tr>
+            <td><code>Dialogue.cpp</code></td>
+            <td>A pure data file. Contains the dealer's string pools and returns random lines based on game state.</td>
+          </tr>
+          <tr>
+            <td><code>Utils.cpp</code></td>
+            <td>Helper functions. Handles cross-platform input (<code>_getch</code>), number formatting, directory creation, and input buffer flushing.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>The Main Loop</h2>
+      <p>
+        The game runs entirely synchronously. When <code>main.cpp</code> calls <code>playBlackjackGame()</code>, the game enters a blocking <code>while(true)</code> loop inside <code>Game.cpp</code>. It does not return until the hand is fully resolved or the player quits.
+      </p>
+      <p>Here is the high-level flow of a single hand:</p>
+      <ol>
+        <li><code>main()</code> calls <code>playBlackjackGame()</code>.</li>
+        <li>The game checks for bankruptcy, debt-cleared endings, or the P5 Super Gambling ending.</li>
+        <li><code>placeBet()</code> is called, which blocks until the player enters a valid integer.</li>
+        <li>The deck is created, shuffled, and the initial 4 cards are dealt.</li>
+        <li>The game enters the Action Loop (<code>Hit</code>, <code>Stand</code>, <code>Items</code>).</li>
+        <li>When the player stands, the dealer draws until they hit 16.</li>
+        <li>The win/loss is calculated.</li>
+        <li>Payouts are applied, achievements are checked, and <code>saveGame()</code> is called.</li>
+        <li><code>playBlackjackGame()</code> returns to the main menu.</li>
+      </ol>
+
+      <h2>Separation of Logic and UI</h2>
+      <p>
+        The rendering is decoupled from the game logic. <code>Game.cpp</code> never uses <code>std::cout</code> to draw the main hand interface. Instead, it calls <code>printBlackjackUI()</code> located in <code>UI.cpp</code>.
+      </p>
+      <pre><code>// Inside the Game.cpp loop:
+printBlackjackUI(playerHand, dealerHand, dealerDialogue, !revealDealer, false, false);</code></pre>
+      <p>
+        This separation is clean, but because <code>UI.cpp</code> reads directly from the global state (for things like the top bar chips display), you cannot run two separate game states in memory at the same time. 
+      </p>
+
+      <h2>Serialization & Save Flow</h2>
+      <p>
+        The save system is a flat-text stream. There is no JSON, XML, or binary struct mapping. 
+        When <code>saveGame()</code> is called, it manually writes ~90 global variables into a <code>std::ostringstream</code> in a strict, hard-coded order.
+      </p>
+      <p>
+        This is why adding a new variable to the middle of the state requires invalidating old saves: the <code>loadGame()</code> function reads the stream back sequentially using the <code>>></code> operator, and if the order shifts, it reads the wrong data type into the wrong variable.
+      </p>
+
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Super Gambling II - a blackjack game about debt.</span>
+      <span><a href="https://github.com/imbadwithnamestoo/SUPER-GAMBLING-II">Source</a></span>
+    </div>
+  </footer>
+
+  <script src="../js/nav.js"></script>
+</body>
+</html>

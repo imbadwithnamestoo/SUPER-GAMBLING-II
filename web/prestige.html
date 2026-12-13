@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prestige - Super Gambling II</title>
+  <meta name="description" content="The prestige ladder: what resets, what carries over.">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+</head>
+<body>
+  <header class="site-header">
+    <!-- Nav injected by nav.js -->
+  </header>
+
+  <main>
+    <div class="wrap">
+      <h1 class="page-title">Prestige</h1>
+      <p class="page-sub">Clear the debt. Start again. Keep everything that matters.</p>
+
+      <div class="box">
+        <div class="box-title">What it is</div>
+        <p>
+          Once you clear your debt, <strong>Prestige</strong> unlocks in the main
+          menu. Prestiging resets your chips and debt to the next level's values,
+          but keeps your achievements, items, and records. It's the game's
+          new-game-plus.
+        </p>
+      </div>
+
+      <h2>The ladder</h2>
+      <table>
+        <thead>
+          <tr><th>Level</th><th>Starting debt</th><th>Starting chips</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>0 (start)</td><td class="c-red">100,000</td><td class="c-green">250</td></tr>
+          <tr><td>1</td><td class="c-red">150,000</td><td class="c-green">250</td></tr>
+          <tr><td>2</td><td class="c-red">350,000</td><td class="c-green">250</td></tr>
+          <tr><td>3</td><td class="c-red">550,000</td><td class="c-green">250</td></tr>
+          <tr><td>4</td><td class="c-red">800,000</td><td class="c-green">250</td></tr>
+          <tr><td>5 (max)</td><td class="c-red">1,000,000</td><td class="c-green">250</td></tr>
+        </tbody>
+      </table>
+
+      <h2>What resets</h2>
+      <ul>
+        <li>Chips → 250</li>
+        <li>Debt → the next level's starting debt</li>
+        <li>Current win / loss streaks</li>
+        <li>All-in and no-item win streaks</li>
+      </ul>
+
+      <h2>What carries over</h2>
+      <ul>
+        <li>Every achievement you've unlocked</li>
+        <li>Every item you own (passive and one-time)</li>
+        <li>All career records (biggest win, longest streak, total wagered, etc.)</li>
+        <li>Your name</li>
+        <li>Prestige level itself</li>
+      </ul>
+
+      <h2>Achievements and prestige</h2>
+      <p>
+        Reaching prestige 3 unlocks <strong>Rising Star</strong>. Reaching max
+        prestige unlocks <strong>Ascended</strong>. Completing any prestige
+        unlocks <strong>Clean Slate</strong>. <strong>High Stakes</strong>
+        requires winning an all-in at prestige 3 or higher.
+      </p>
+
+      <h2>After max prestige</h2>
+      <p>
+        Prestige 5 is the cap. Clearing the debt at P5 doesn't offer another
+        prestige. It triggers the game's final sequence, provided you've also
+        unlocked every other achievement and own every item.
+      </p>
+
+      <div class="spoiler">
+        <button class="spoiler-toggle">▸ Show the P5 / Super Gambling conditions (spoilers)</button>
+        <div class="spoiler-content">
+          <p>
+            <strong>Super Gambling</strong> unlocks when all of the following are true:
+          </p>
+          <ul>
+            <li>Prestige level is 5.</li>
+            <li>Debt is zero.</li>
+            <li>Every other achievement is unlocked (including Completionist).</li>
+            <li>You own every item, at max stacks for the stackables.</li>
+          </ul>
+          <p>
+            When you next press Start after that, the game plays its final
+            sequence and awards two items: <strong>The IOU ★</strong> and
+            <strong>The Dealer's Cut ★</strong>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Super Gambling II - a blackjack game about debt.</span>
+      <span><a href="https://github.com/imbadwithnamestoo/SUPER-GAMBLING-II">Source</a></span>
+    </div>
+  </footer>
+
+  <script src="js/nav.js"></script>
+  <script src="js/spoiler.js"></script>
+</body>
+</html>

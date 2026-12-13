@@ -4,6 +4,7 @@
 #include <ctime>
 #include <string>
 #include <vector>
+#include <algorithm>
 
 #include "src/Game.h"
 #include "src/UI.h"
@@ -72,7 +73,7 @@ int main() {
     std::srand(std::time(0));
     
     bool isNewGame = false;
-    std::ifstream checkFile("save.vc");
+    std::ifstream checkFile(getSaveFilePath());
     if (checkFile.is_open()) {
         checkFile.close();
         loadGame();

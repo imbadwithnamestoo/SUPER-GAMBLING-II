@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How to Play - Super Gambling II</title>
+  <meta name="description" content="The core loop, controls, and how to get out of debt in Super Gambling II.">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+</head>
+<body>
+  <header class="site-header">
+    <!-- Nav injected by nav.js -->
+  </header>
+
+  <main>
+    <div class="wrap">
+      <h1 class="page-title">How to Play</h1>
+      <p class="page-sub">The loop, the controls, and what you're actually doing.</p>
+
+      <div class="box">
+        <div class="box-title">The goal</div>
+        <p>
+          You start with <span class="c-green">250 chips</span> and
+          <span class="c-red">100,000 debt</span>. Win chips at blackjack,
+          then put those chips toward the debt in <strong>Profile → Pay Debt</strong>.
+          When the debt hits zero, you've cleared the run.
+        </p>
+        <p>
+          Clearing the debt unlocks <strong>Prestige</strong>: the debt resets higher,
+          your chips reset lower, but your achievements, items, and records carry
+          over. The dealer has more to say at every level.
+        </p>
+      </div>
+
+      <h2>The loop</h2>
+      <ol>
+        <li>From the main menu, choose <strong>Start</strong> to play a hand.</li>
+        <li>Place a bet (1 up to your current chip count).</li>
+        <li>Play the hand: <strong>Hit</strong>, <strong>Stand</strong>, or use <strong>Items</strong>.</li>
+        <li>Win, lose, or push. Your chips change accordingly.</li>
+        <li>Open <strong>Profile → Pay Debt</strong> to put chips toward the debt.</li>
+        <li>Repeat until the debt is zero.</li>
+      </ol>
+
+      <h2>Controls</h2>
+      <table>
+        <thead>
+          <tr><th>Key</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Arrow keys</td><td>Navigate menus</td></tr>
+          <tr><td>Enter</td><td>Select / confirm</td></tr>
+        </tbody>
+      </table>
+
+      <h2>The hand</h2>
+      <p>
+        Standard blackjack scoring: number cards are face value, face cards are 10,
+        aces are 11 or 1. Go over 21 and you bust. Beat the dealer's total without
+        busting to win.
+      </p>
+      <p>
+        Two things are different from a casino table, and it's worth knowing them:
+      </p>
+      <ul>
+        <li>The dealer stands on 16. The dealer will not hit a 16.</li>
+        <li>The dealer's opening hand is never 20 or 21. The game rerolls it if it is.</li>
+      </ul>
+      <p class="note">
+        There's also a hidden bias in how cards are dealt to you at high scores.
+        It's documented in the <a href="docs/deck.html">technical docs</a>. For play purposes:
+        you're a little luckier than a fair deck would make you.
+      </p>
+
+      <h2>The menu</h2>
+      <table>
+        <thead>
+          <tr><th>Option</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Start</td><td>Play a hand of blackjack.</td></tr>
+          <tr><td>Black Market</td><td>Buy items with chips.</td></tr>
+          <tr><td>Profile</td><td>Stats, inventory, pay debt, change name.</td></tr>
+          <tr><td>Achievements</td><td>All 50, with progress.</td></tr>
+          <tr><td>Prestige</td><td>Unlocks once the debt is cleared.</td></tr>
+          <tr><td>Quit</td><td>Saves and exits.</td></tr>
+        </tbody>
+      </table>
+
+      <h2>Paying debt</h2>
+      <p>
+        In <strong>Profile → Pay Debt</strong>, enter an amount up to your chip
+        count. That many chips are spent and that much debt is removed. If you
+        own the <strong>Debt Collector's Cut</strong>, each payment is 10% more
+        effective (pay 1,000, remove 1,100 debt).
+      </p>
+
+      <h2>Going broke</h2>
+      <p>
+        If you run out of chips, one of two things happens (detailed in the <a href="docs/architecture.html">Technical Docs</a>):
+      </p>
+      <ul>
+        <li>
+          If you own <strong>House's Mercy</strong>, one is consumed and you're
+          bailed out: <span class="c-green">+250 chips</span> and
+          <span class="c-red">+25,000 debt</span> (or <span class="c-green">+1000 chips</span>
+          if you've already beaten the game).
+        </li>
+        <li>
+          If you don't, the game ends and <strong>deletes your save</strong>.
+          That's not a crash. That's the house collecting.
+        </li>
+      </ul>
+
+      <h2>Next</h2>
+      <ul>
+        <li><a href="items.html">Items</a> - what to buy and what it does.</li>
+        <li><a href="achievements.html">Achievements</a> - what to chase.</li>
+        <li><a href="prestige.html">Prestige</a> - what happens after the debt is gone.</li>
+      </ul>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Super Gambling II - a blackjack game about debt.</span>
+      <span><a href="https://github.com/imbadwithnamestoo/SUPER-GAMBLING-II">Source</a></span>
+    </div>
+  </footer>
+
+  <script src="js/nav.js"></script>
+  <script src="js/spoiler.js"></script>
+</body>
+</html>

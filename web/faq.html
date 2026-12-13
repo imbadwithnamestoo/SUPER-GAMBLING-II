@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FAQ - Super Gambling II</title>
+  <meta name="description" content="Save location, resetting, troubleshooting, and common questions.">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+</head>
+<body>
+  <header class="site-header">
+    <!-- Nav injected by nav.js -->
+  </header>
+
+  <main>
+    <div class="wrap">
+      <h1 class="page-title">FAQ</h1>
+      <p class="page-sub">Save files, resetting, and troubleshooting.</p>
+
+      <h2>Where is my save file?</h2>
+      <p>Your save lives at:</p>
+      <pre><code>~/.local/share/supergambling/save.vc</code></pre>
+      <p>
+        If <code>XDG_DATA_HOME</code> is set, it's at
+        <code>$XDG_DATA_HOME/supergambling/save.vc</code> instead.
+        The directory you run the game from does not matter. The save is
+        always in this per-user location.
+      </p>
+
+      <h2>How do I reset my progress?</h2>
+      <p>Delete the save file:</p>
+      <pre><code>rm ~/.local/share/supergambling/save.vc</code></pre>
+      <p>The next launch starts a fresh game.</p>
+
+      <h2>Why did my game close when I ran out of chips?</h2>
+      <p>
+        That's the bankruptcy mechanic, not a crash. If you run out of chips and
+        don't own <strong>House's Mercy</strong>, the house collects: the game
+        deletes your save and exits. Buy Mercy before you go broke.
+      </p>
+
+      <h2>Arrow keys don't work in my terminal</h2>
+      <p>
+        The game reads arrow keys via <code>_getch()</code> and the escape
+        sequences your terminal sends. Most terminals (GNOME Terminal, Konsole,
+        Alacritty, Kitty, Windows Terminal) work out of the box. If yours
+        doesn't, check:
+      </p>
+      <ul>
+        <li>The terminal is in a mode that sends real arrow-key escape sequences (not a menu-driven mode).</li>
+        <li>You're running the game directly, not through a wrapper that intercepts keys.</li>
+        <li><code>TERM</code> is set to something sane (<code>xterm-256color</code> or similar).</li>
+      </ul>
+
+      <h2>The save file looks like gibberish</h2>
+      <p>
+        The save is encrypted to discourage tampering. If you want a
+        plaintext save for debugging, build with:
+      </p>
+      <pre><code>make clean &amp;&amp; make WITH_SAVE_CRYPTO=0</code></pre>
+
+      <h2>Can I run multiple profiles?</h2>
+      <p>Two options:</p>
+      <ul>
+        <li>
+          Build a second binary with a different filename:
+          <code>make SAVE_FILE=alice.vc</code>. The save goes to
+          <code>~/.local/share/supergambling/alice.vc</code>.
+        </li>
+        <li>
+          Run with a different data directory:
+          <code>XDG_DATA_HOME=/tmp/profile1 ./supergambling</code>.
+          The save goes to <code>/tmp/profile1/supergambling/save.vc</code>.
+        </li>
+      </ul>
+
+      <h2>Why is the deck biased?</h2>
+      <p>
+        At high player scores, the game has a chance to swap a bust card for a
+        safe one. This is intentional, the game is about debt and pressure, not
+        fairness. It's documented in the <a href="docs/deck.html">technical docs</a>.
+      </p>
+
+      <h2>How do I uninstall?</h2>
+      <p>Uninstall with the same prefix you installed with:</p>
+      <pre><code>sudo make uninstall
+# or:
+make uninstall PREFIX=$HOME/.local</code></pre>
+      <p>
+        This removes the binary. It does <strong>not</strong> remove your save.
+        Delete the save manually if you want a full wipe.
+      </p>
+
+      <h2>Where's the source?</h2>
+      <p><a href="https://github.com/imbadwithnamestoo/SUPER-GAMBLING-II">On GitHub</a>.</p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Super Gambling II - a blackjack game about debt.</span>
+      <span><a href="https://github.com/imbadwithnamestoo/SUPER-GAMBLING-II">Source</a></span>
+    </div>
+  </footer>
+
+  <script src="js/nav.js"></script>
+  <script src="js/spoiler.js"></script>
+</body>
+</html>

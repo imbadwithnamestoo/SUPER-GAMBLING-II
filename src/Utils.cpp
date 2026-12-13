@@ -1,11 +1,15 @@
 #include "Utils.h"
+#include "Player.h"
 #include <iostream>
 #include <string>
 #include <cstdlib>
 #include <ctime>
 #include <cstdio>
 #include <cctype>
+#include <cerrno>
 #include <limits>
+#include <sys/stat.h>
+#include <sys/types.h>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -199,4 +203,35 @@ void clear() {
 
 void resetCursor() {
     std::cout << "\033[H";
+}
+
+static bool makeDirs(const std::string& path) {
+    if (path.empty()) return false;
+    std::string current;
+    for (size_t i = 0; i < path.size(); ++i) {
+        current += path[i];
+        if (path[i] == '/' || i == path.size() - 1) {
+            if (current == "/" || current.empty()) continue;
+            if (mkdir(current.c_str(), 0755) != 0 && errno != EEXIST) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+std::string getSaveFilePath() {
+    std::string base;
+
+    const char* xdg = std::getenv("XDG_DATA_HOME");
+    if (xdg && *xdg) {
+        base = xdg;
+    } else {
+        const char* home = std::getenv("HOME");
+        base = home ? std::string(home) + "/.local/share" : ".";
+    }
+
+    std::string dir = base + "/supergambling";
+    makeDirs(dir);
+    return dir + "/" + SAVE_FILE_NAME;
 }

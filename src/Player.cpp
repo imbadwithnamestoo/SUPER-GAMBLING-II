@@ -1,4 +1,5 @@
 #include "Player.h"
+#include "Utils.h"
 #include <fstream>
 #include <string>
 #include <sstream>
@@ -109,7 +110,11 @@ bool ach_debtSpecialist = false;
 bool ach_fullHouse = false;
 bool ach_superGambling = false;
 
+#if WITH_SAVE_CRYPTO
 static const bool DISABLE_SAVE_ENCRYPTION = false;
+#else
+static const bool DISABLE_SAVE_ENCRYPTION = true;
+#endif
 static const std::string SAVE_KEY = "SuperGamblingII";
 
 class VaultChip {
@@ -553,7 +558,7 @@ void saveGame() {
 
     std::string data = DISABLE_SAVE_ENCRYPTION ? plain.str() : VaultChip::encrypt(plain.str(), SAVE_KEY);
 
-    std::ofstream saveFile("save.vc", std::ios::binary);
+    std::ofstream saveFile(getSaveFilePath(), std::ios::binary);
     if (saveFile.is_open()) {
         saveFile.write(data.data(), data.size());
         saveFile.close();
@@ -561,7 +566,7 @@ void saveGame() {
 }
 
 void loadGame() {
-    std::ifstream saveFile("save.vc", std::ios::binary);
+    std::ifstream saveFile(getSaveFilePath(), std::ios::binary);
     if (!saveFile.is_open()) return;
 
     std::string data((std::istreambuf_iterator<char>(saveFile)),

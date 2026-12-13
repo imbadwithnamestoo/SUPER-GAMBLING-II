@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>V1.5 is Live & The Website is Open - Super Gambling II</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+</head>
+<body>
+  <header class="site-header">
+  </header>
+
+  <main>
+    <div class="wrap">
+      <p class="page-sub" style="margin-bottom: 8px;"><a href="../blog.html">← Back to Devlog</a></p>
+      <h1 class="page-title">V1.5 is Live & The Website is Open</h1>
+      <p class="page-sub">Posted on December 12, 2026</p>
+
+      <div class="box">
+        <p>
+          Welcome to <strong>supergambling.site</strong>. 
+        </p>
+        <p>
+          I realized that while the game is fun, having to dig through a GitHub readme to learn how to build it, or to figure out what items actually do, wasn't cutting it. So I built this site.
+        </p>
+        <p>
+          It has the full player wiki, a complete list of all 50 achievements, the exact math on how payouts stack, and the entire dealer dialogue if you want to read it without playing. The technical docs are also up there, so you can see exactly how the VaultChip encryption or the deck bias actually work under the hood.
+        </p>
+        <p>
+          Alongside the site, I pushed <strong>V1.5</strong> of the game. The main change is a proper <code>Makefile</code>, so you can finally run <code>sudo make install</code> instead of manually copying the binary around. The save file also moved to <code>~/.local/share/supergambling/</code> so it doesn't clutter your working directory anymore.
+        </p>
+        <p>
+          Windows players don't need to update. The Makefile and XDG save path changes are specific to Linux and macOS. The V1.4 <code>.exe</code> is still the current version.
+        </p>
+        <p>
+          You can read the full technical breakdown in the <a href="../changelog.html">Changelog</a>.
+        </p>
+        
+        <div class="btn-row" style="justify-content: flex-start; margin-top: 24px;">
+          <a class="btn btn-primary" href="../docs/building.html">How to Build V1.5</a>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Super Gambling II - a blackjack game about debt.</span>
+      <span><a href="https://github.com/imbadwithnamestoo/SUPER-GAMBLING-II">Source</a></span>
+    </div>
+  </footer>
+
+  <script src="../js/nav.js"></script>
+</body>
+</html>

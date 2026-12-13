@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Building & Flags - Super Gambling II</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main>
+    <div class="wrap">
+      <h1 class="page-title">Building & Flags</h1>
+      <p class="page-sub"><a href="index.html">← Back to Docs</a></p>
+
+      <p>
+        The game includes a standard <code>Makefile</code> for POSIX-compliant systems (Linux, macOS, WSL). It handles compilation, installation, and allows you to configure the save system at build time.
+      </p>
+
+      <div class="box">
+        <div class="box-title">Quick Start</div>
+        <p>To build the game from source, simply run:</p>
+        <pre><code>make</code></pre>
+        <p>This compiles all <code>.cpp</code> files in the root and <code>src/</code> directories into a single binary named <code>supergambling</code>.</p>
+        <p>You can run it immediately with <code>./supergambling</code>.</p>
+      </div>
+
+      <h2>Makefile Flags</h2>
+      <p>
+        The Makefile accepts variables that are passed directly to the C++ compiler as preprocessor macros. These allow you to tweak the game's behavior without editing the source code.
+      </p>
+      
+      <h3>1. SAVE_FILE</h3>
+      <p>
+        By default, the game saves your progress as <code>save.vc</code>. If you want to run multiple profiles (e.g., one for a friend, one for yourself), you can change the filename at build time.
+      </p>
+      <pre><code>make SAVE_FILE=alice.vc</code></pre>
+      <p>This will compile a binary that reads and writes to <code>alice.vc</code> instead.</p>
+
+      <h3>2. WITH_SAVE_CRYPTO</h3>
+      <p>
+        By default, the save file is encrypted using the VaultChip cipher. If you are debugging or want to manually edit your save file, you can disable the encryption entirely.
+      </p>
+      <pre><code>make WITH_SAVE_CRYPTO=0</code></pre>
+      <p>This defines <code>WITH_SAVE_CRYPTO=0</code> in <code>Player.cpp</code>, which sets the <code>DISABLE_SAVE_ENCRYPTION</code> boolean to <code>true</code>.</p>
+      
+      <p class="note">
+        <strong>Important:</strong> Changing any Makefile flag requires a clean build. Because the Makefile does not track flag changes, you must run <code>make clean</code> before compiling with a new flag, otherwise the old object files will be linked into the new binary.
+      </p>
+      <pre><code>make clean &amp;&amp; make WITH_SAVE_CRYPTO=0</code></pre>
+
+      <h2>Installation</h2>
+      <p>
+        The Makefile supports standard installation and uninstallation targets.
+      </p>
+      
+      <h3>System-wide (Requires sudo)</h3>
+      <pre><code>sudo make install</code></pre>
+      <p>This copies the binary to <code>/usr/local/bin/supergambling</code>, making it available to any user on the machine. You can run it by simply typing <code>supergambling</code>.</p>
+
+      <h3>User-local (No sudo)</h3>
+      <pre><code>make install PREFIX=$HOME/.local</code></pre>
+      <p>This copies the binary to <code>~/.local/bin</code>. This is the recommended method for standard Linux users, provided <code>~/.local/bin</code> is in your <code>$PATH</code>.</p>
+
+      <h3>Uninstalling</h3>
+      <p>You must use the same prefix you used to install:</p>
+      <pre><code>sudo make uninstall
+# or
+make uninstall PREFIX=$HOME/.local</code></pre>
+      <p class="c-dim" style="font-size:12px;">
+        Note: Uninstalling removes the binary, but it does <strong>not</strong> delete your save file.
+      </p>
+
+      <h2>Save Data Location</h2>
+      <p>
+        The game does not write the save file to the directory you run it from. Instead, it resolves a per-user data directory to ensure compatibility with system-wide installation.
+      </p>
+      <p>The game uses the following logic to determine where to save:</p>
+      <ol>
+        <li>If the environment variable <code>XDG_DATA_HOME</code> is set, it uses <code>$XDG_DATA_HOME/supergambling/save.vc</code>.</li>
+        <li>Otherwise, it defaults to <code>~/.local/share/supergambling/save.vc</code>.</li>
+      </ol>
+      <p>
+        If the directory does not exist, the game will create it automatically on launch using the <code>mkdir</code> system call.
+      </p>
+      
+      <p>
+        To reset your progress, simply delete the save file:
+      </p>
+      <pre><code>rm ~/.local/share/supergambling/save.vc</code></pre>
+
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Super Gambling II - a blackjack game about debt.</span>
+      <span><a href="https://github.com/imbadwithnamestoo/SUPER-GAMBLING-II">Source</a></span>
+    </div>
+  </footer>
+
+  <script src="../js/nav.js"></script>
+</body>
+</html>
