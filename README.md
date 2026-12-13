@@ -92,5 +92,5 @@ tampering; build with `WITH_SAVE_CRYPTO=0` for a plaintext save.
 
 ## Website Source
 
-The source for the companion website is in the `site/` folder. You can open 
-`site/index.html` in any browser to view it offline.
+The source for the companion website is in the `web/` folder. You can open 
+`web/index.html` in any browser to view it offline.
