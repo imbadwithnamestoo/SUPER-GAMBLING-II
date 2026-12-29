@@ -90,6 +90,17 @@ If `XDG_DATA_HOME` is set, the save goes to
 Delete that file to reset progress. The save is encrypted to discourage 
 tampering; build with `WITH_SAVE_CRYPTO=0` for a plaintext save.
 
+## Extras
+
+Additional tools live in the `extras/` folder:
+
+- `extras/vaultchip/` - standalone VaultChip encryption library and CLI tool.
+- `extras/save-editor/` - interactive save file editor with a game-styled UI.
+
+Build both with:
+
+    make extras
+
 ## Website Source
 
 The source for the companion website is in the `web/` folder. You can open 

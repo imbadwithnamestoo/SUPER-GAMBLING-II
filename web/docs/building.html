@@ -45,6 +45,9 @@
       </p>
       <pre><code>make WITH_SAVE_CRYPTO=0</code></pre>
       <p>This defines <code>WITH_SAVE_CRYPTO=0</code> in <code>Player.cpp</code>, which sets the <code>DISABLE_SAVE_ENCRYPTION</code> boolean to <code>true</code>.</p>
+      <p class="note">
+        If you just want to edit an encrypted save without disabling encryption, use the interactive save editor in <code>extras/save-editor/</code>. It reads and writes both encrypted and plaintext saves.
+      </p>
       
       <p class="note">
         <strong>Important:</strong> Changing any Makefile flag requires a clean build. Because the Makefile does not track flag changes, you must run <code>make clean</code> before compiling with a new flag, otherwise the old object files will be linked into the new binary.

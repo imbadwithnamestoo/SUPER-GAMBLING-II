@@ -33,6 +33,14 @@ uninstall:
 clean:
 	rm -f $(OBJ) $(DEPS) $(TARGET)
 
+extras:
+	$(MAKE) -C extras/vaultchip
+	$(MAKE) -C extras/save-editor
+
+clean-extras:
+	$(MAKE) -C extras/vaultchip clean
+	$(MAKE) -C extras/save-editor clean
+
 -include $(DEPS)
 
-.PHONY: all install uninstall clean
+.PHONY: all install uninstall clean extras clean-extras

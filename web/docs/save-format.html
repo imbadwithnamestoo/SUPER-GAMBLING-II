@@ -101,10 +101,20 @@ if (mode == 0) { // Encrypt
       </p>
       <ol>
         <li>Navigate to <code>extras/vaultchip/</code>.</li>
-        <li>Compile the tool: <code>g++ cli.cpp cipher.cpp -o vaultchip</code></li>
+        <li>Build the tool: <code>make</code></li>
         <li>Run it interactively: <code>./vaultchip interactive</code></li>
         <li>Paste your <code>save.vc</code> content and use the key <code>SuperGamblingII</code>.</li>
       </ol>
+
+      <div class="box">
+        <div class="box-title">Save File Editor</div>
+        <p>
+          For a more convenient option, the repository includes an interactive save editor under <code>extras/save-editor/</code>. It supports both encrypted and plaintext saves, validates all fields, and backs up your previous save before writing changes.
+        </p>
+        <pre><code>cd extras/save-editor
+make
+./save-editor</code></pre>
+      </div>
 
     </div>
   </main>
