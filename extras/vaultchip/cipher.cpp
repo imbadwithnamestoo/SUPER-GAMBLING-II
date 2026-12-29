@@ -76,20 +76,20 @@ std::vector<uint8_t> VaultChip::transform(const std::vector<uint8_t>& input,
 
 std::string VaultChip::encodePrintable(const std::vector<uint8_t>& data) {
     std::string encoded;
-    int val = 0;
+    unsigned int val = 0;
     int valb = -6;
 
     for (uint8_t c : data) {
         val = (val << 8) + c;
         valb += 8;
         while (valb >= 0) {
-            encoded.push_back(BASE64_CHARS[(val >> valb) & 0x3F]);
+            encoded.push_back(BASE64_CHARS[(val >> valb) & 0x3Fu]);
             valb -= 6;
         }
     }
 
     if (valb > -6) {
-        encoded.push_back(BASE64_CHARS[((val << 8) >> (valb + 8)) & 0x3F]);
+        encoded.push_back(BASE64_CHARS[((val << 8) >> (valb + 8)) & 0x3Fu]);
     }
 
     while (encoded.size() % 4) {
@@ -107,15 +107,15 @@ std::vector<uint8_t> VaultChip::decodePrintable(const std::string& encoded) {
         T[static_cast<unsigned char>(BASE64_CHARS[i])] = i;
     }
 
-    int val = 0;
+    unsigned int val = 0;
     int valb = -8;
 
     for (unsigned char c : encoded) {
         if (T[c] == -1) break;
-        val = (val << 6) + T[c];
+        val = (val << 6) + static_cast<unsigned int>(T[c]);
         valb += 6;
         if (valb >= 0) {
-            decoded.push_back(static_cast<uint8_t>((val >> valb) & 0xFF));
+            decoded.push_back(static_cast<uint8_t>((val >> valb) & 0xFFu));
             valb -= 8;
         }
     }

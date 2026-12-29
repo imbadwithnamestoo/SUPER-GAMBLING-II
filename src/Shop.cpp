@@ -106,7 +106,8 @@ void openStore() {
 
         std::cout << std::string(leftPadding, ' ') << "╠" << repeatStr("═", boxWidth - 2) << "╣" << std::endl;
 
-        int mercyCost = hasBeatenGame ? 10000 : 10000 * (1 << housesMercyCount);
+        int mercyCopies = std::max(0, std::min(housesMercyCount, 3));
+        int mercyCost = hasBeatenGame ? 10000 : 10000 * (1 << mercyCopies);
 
         std::string luckyCharmDisplay = hasLuckyCharm ? "Lucky Charm [OWNED]" : "Lucky Charm [2000 Chips]";
         std::string luckyStreakDisplay = hasLuckyStreak ? "Lucky Streak [OWNED]" : "Lucky Streak [3500 Chips]";
@@ -166,25 +167,21 @@ void openStore() {
 
         std::cout << std::string(leftPadding, ' ') << "╚" << repeatStr("═", boxWidth - 2) << "╝" << std::endl;
 
-        int input = _getch();
-        if (input == 224 || input == 27) {
-            int arrow = _getch();
-            if (input == 27 && arrow == 91) {
-                arrow = _getch();
-            }
-            if (arrow == 72 || arrow == 'A') {
-                if (selected > 1) selected--;
-                else selected = 10;
-            } else if (arrow == 80 || arrow == 'B') {
-                if (selected < 10) selected++;
-                else selected = 1;
-            } else if (arrow == 75 || arrow == 'D') {
-                activeTab = 0;
-                selected = 1;
-            } else if (arrow == 77 || arrow == 'C') {
-                activeTab = 1;
-                selected = 1;
-            }
+        int input = readMenuInput();
+        if (input == EOF) {
+            inStore = false;
+        } else if (input == KEY_UP) {
+            if (selected > 1) selected--;
+            else selected = 10;
+        } else if (input == KEY_DOWN) {
+            if (selected < 10) selected++;
+            else selected = 1;
+        } else if (input == KEY_LEFT) {
+            activeTab = 0;
+            selected = 1;
+        } else if (input == KEY_RIGHT) {
+            activeTab = 1;
+            selected = 1;
         } else if (input == 13 || input == 10) {
             if (selected == 10) {
                 inStore = false;
@@ -248,19 +245,15 @@ void openStore() {
 
                     std::cout << std::string(leftPadding, ' ') << "╚" << repeatStr("═", boxWidth - 2) << "╝" << std::endl;
 
-                    int input2 = _getch();
-                    if (input2 == 224 || input2 == 27) {
-                        int arrow = _getch();
-                        if (input2 == 27 && arrow == 91) {
-                            arrow = _getch();
-                        }
-                        if (arrow == 72 || arrow == 'A') {
-                            if (subSelected > 1) subSelected--;
-                            else subSelected = 2;
-                        } else if (arrow == 80 || arrow == 'B') {
-                            if (subSelected < 2) subSelected++;
-                            else subSelected = 1;
-                        }
+                    int input2 = readMenuInput();
+                    if (input2 == EOF) {
+                        inDetails = false;
+                    } else if (input2 == KEY_UP) {
+                        if (subSelected > 1) subSelected--;
+                        else subSelected = 2;
+                    } else if (input2 == KEY_DOWN) {
+                        if (subSelected < 2) subSelected++;
+                        else subSelected = 1;
                     } else if (input2 == 13 || input2 == 10) {
                         if (subSelected == 1) {
                             int cost = 0;
@@ -432,19 +425,15 @@ void openStore() {
 
                         std::cout << std::string(leftPadding, ' ') << "╚" << repeatStr("═", boxWidth - 2) << "╝" << std::endl;
 
-                        int input5 = _getch();
-                        if (input5 == 224 || input5 == 27) {
-                            int arrow = _getch();
-                            if (input5 == 27 && arrow == 91) {
-                                arrow = _getch();
-                            }
-                            if (arrow == 72 || arrow == 'A') {
-                                if (detailSub > 1) detailSub--;
-                                else detailSub = static_cast<int>(options.size());
-                            } else if (arrow == 80 || arrow == 'B') {
-                                if (detailSub < static_cast<int>(options.size())) detailSub++;
-                                else detailSub = 1;
-                            }
+                        int input5 = readMenuInput();
+                        if (input5 == EOF) {
+                            inDetail = false;
+                        } else if (input5 == KEY_UP) {
+                            if (detailSub > 1) detailSub--;
+                            else detailSub = static_cast<int>(options.size());
+                        } else if (input5 == KEY_DOWN) {
+                            if (detailSub < static_cast<int>(options.size())) detailSub++;
+                            else detailSub = 1;
                         } else if (input5 == 13 || input5 == 10) {
                             if (owned > 0 && detailSub == 1) {
                                 if (totalChips < 5000) {

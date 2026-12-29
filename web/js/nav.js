@@ -2,7 +2,18 @@
   var path = window.location.pathname;
   var isDocs = path.includes('/docs/') || path.endsWith('/docs');
   var isBlog = path.includes('/blog/') || path.endsWith('/blog');
-  var prefix = (isDocs || isBlog) ? '../' : '';
+
+  var prefix = '';
+  var script = document.currentScript;
+  if (script && script.src) {
+    var match = script.src.match(/^(.*\/)js\/nav\.js(?:\?.*)?$/);
+    if (match) {
+      prefix = match[1];
+    }
+  }
+  if (!prefix) {
+    prefix = (isDocs || isBlog) ? '../' : '';
+  }
 
   var currentFile = path.split('/').pop() || 'index.html';
 

@@ -10,7 +10,7 @@
 
 const int STARTING_DEBT = 100000;
 const int MAX_CHIPS = 2000000000;
-const std::string GAME_VERSION = "V1.5";
+const std::string GAME_VERSION = "V1.5.1";
 
 extern int totalChips;
 extern int totalDebt;
@@ -121,7 +121,7 @@ int addClamped(int current, long long delta);
 int subClamped(int current, long long delta);
 
 void saveGame();
-void loadGame();
+bool loadGame();
 
 bool hasAchievement(const std::string& id);
 void unlockAchievement(const std::string& id);

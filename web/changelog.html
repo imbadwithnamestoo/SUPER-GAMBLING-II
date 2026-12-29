@@ -20,7 +20,56 @@
 
       <div class="spoiler open">
         <button class="spoiler-toggle" style="font-size: 15px; color: var(--title); font-weight: bold; text-transform: uppercase;">
-          ▾ V1.5 <span style="color: var(--text-dim); font-weight: normal; text-transform: none; margin-left: 12px;">- The build system and save path update.</span>
+          ▾ V1.5.1 <span style="color: var(--text-dim); font-weight: normal; text-transform: none; margin-left: 12px;">- The reliability and save-integrity patch.</span>
+        </button>
+        <div class="spoiler-content">
+          <h3>Gameplay Fixes</h3>
+          <ul>
+            <li>Fixed win, loss, and push streaks updating before the dealer finished drawing; streaks now update only after the final hand result.</li>
+            <li>Reset all-in and no-item win streaks on losses, busts, and pushes.</li>
+            <li>Added missing achievements to the IOU/instant-win path and centralized win achievement handling.</li>
+            <li>Fixed High Roller's Chip payout threshold overflow with 64-bit math.</li>
+            <li>Fixed Mulligan so it removes and replaces the exact card from the last hit instead of the last card in the hand, preserving Stacked Deck <span class="c-yellow">★</span> cards.</li>
+            <li>Fixed Stacked Deck safe-card selection for soft aces.</li>
+            <li>Fixed debt payment overflow with Debt Collector's Cut, added the missing Super Gambling check after payments, and fixed net-profit overflow.</li>
+            <li>Updated House's Mercy description to show its post-victory reward: +1,000 chips and no added debt.</li>
+            <li>Fixed post-victory win dialogue leaving <code>{name}</code> unreplaced.</li>
+          </ul>
+
+          <h3>Save System &amp; VaultChip</h3>
+          <ul>
+            <li>Added validation for all 94 save fields before loading. Truncated, corrupt, malformed, or out-of-range saves are rejected without partially changing game state.</li>
+            <li>Corrupt saves now safely start a new game instead of loading mixed state.</li>
+            <li>Saves are written atomically using a temporary file and rename, with write-failure warnings.</li>
+            <li>Fixed undefined signed-shift behavior in Base64 encoding/decoding while preserving save compatibility.</li>
+            <li>Improved Windows save-directory handling using <code>LOCALAPPDATA</code>, <code>APPDATA</code>, and <code>USERPROFILE</code>.</li>
+          </ul>
+
+          <h3>Input &amp; UI</h3>
+          <ul>
+            <li>Added shared arrow-key and EOF handling across all menus.</li>
+            <li>Fixed Escape key handling so pressing Escape alone no longer blocks waiting for an arrow sequence.</li>
+            <li>Fixed POSIX arrow-key input being trapped in buffered <code>getchar()</code> reads.</li>
+            <li>Made numeric input line-based, rejecting blank, invalid, and overflowing values cleanly.</li>
+            <li>Added ANSI/UTF-8-aware wrapping in box rendering so long text fits inside boxes.</li>
+            <li>Hardened terminal-width detection and box calculations for narrow and non-TTY environments.</li>
+            <li>Prevented Card Counter from being consumed when the dealer is already visible from The Dealer's Cut.</li>
+          </ul>
+
+          <h3>Build &amp; Website</h3>
+          <ul>
+            <li>Added automatic header dependency tracking to the Makefile with <code>-MMD -MP</code>.</li>
+            <li>Updated build requirements from C++11 to C++17.</li>
+            <li>Fixed the 404 page assets and navigation, corrected VaultChip documentation to describe modular keystream addition, and updated item documentation.</li>
+          </ul>
+
+          <p class="c-dim" style="font-size:12px; margin-bottom:0;">A patch release focused on correctness, save safety, and terminal reliability.</p>
+        </div>
+      </div>
+
+      <div class="spoiler">
+        <button class="spoiler-toggle" style="font-size: 15px; color: var(--text); font-weight: bold; text-transform: uppercase;">
+          ▸ V1.5 <span style="color: var(--text-dim); font-weight: normal; text-transform: none; margin-left: 12px;">- The build system and save path update.</span>
         </button>
         <div class="spoiler-content">
           <h3>Build System (Makefile)</h3>

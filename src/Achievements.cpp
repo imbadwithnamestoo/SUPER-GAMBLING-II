@@ -133,7 +133,6 @@ void viewBadges() {
         std::cout << std::string(leftPadding, ' ') << "╠" << repeatStr("═", boxWidth - 2) << "╣" << std::endl;
 
         int start = page * perPage;
-        int end = std::min(start + perPage, (int)entries.size());
 
         int innerWidth = boxWidth - 2;
 
@@ -173,19 +172,15 @@ void viewBadges() {
 
         std::cout << std::string(leftPadding, ' ') << "╚" << repeatStr("═", boxWidth - 2) << "╝" << std::endl;
 
-        int input = _getch();
-        if (input == 224 || input == 27) {
-            int arrow = _getch();
-            if (input == 27 && arrow == 91) {
-                arrow = _getch();
-            }
-            if (arrow == 75 || arrow == 'D') {
-                if (page > 0) page--;
-                else page = totalPages - 1;
-            } else if (arrow == 77 || arrow == 'C') {
-                if (page < totalPages - 1) page++;
-                else page = 0;
-            }
+        int input = readMenuInput();
+        if (input == EOF) {
+            inMenu = false;
+        } else if (input == KEY_LEFT) {
+            if (page > 0) page--;
+            else page = totalPages - 1;
+        } else if (input == KEY_RIGHT) {
+            if (page < totalPages - 1) page++;
+            else page = 0;
         } else if (input == 13 || input == 10) {
             inMenu = false;
         }

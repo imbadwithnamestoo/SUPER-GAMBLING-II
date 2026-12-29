@@ -43,12 +43,12 @@ hasLuckyStreak (bool)
 playerName (string)
 </code></pre>
       <p class="note">
-        Because the data is read back with the standard <code>>></code> stream operator, adding or removing a variable in the middle of this list will completely corrupt existing save files.
+        Because the save layout is positional, adding or removing a variable in the middle of this list will make existing save files invalid. The game validates all 94 fields before loading and rejects truncated or malformed saves instead of loading partial state.
       </p>
 
       <h2>2. VaultChip Encryption Pipeline</h2>
       <p>
-        The <code>VaultChip::encrypt()</code> function converts the plaintext into a byte array and passes it through three distinct layers: an S-Box substitution, a keystream XOR, and byte chaining. Finally, the bytes are encoded to Base64.
+        The <code>VaultChip::encrypt()</code> function converts the plaintext into a byte array and passes it through three distinct layers: an S-Box substitution, modular keystream addition, and byte chaining. Finally, the bytes are encoded to Base64.
       </p>
 
       <h3>The S-Box (Substitution Box)</h3>
@@ -70,7 +70,7 @@ playerName (string)
         <li>Takes the plaintext byte.</li>
         <li>Adds its position index and the previous encrypted byte (the "chain").</li>
         <li>Passes it through the S-Box.</li>
-        <li>Adds the PRNG keystream byte.</li>
+        <li>Adds the PRNG keystream byte modulo 256.</li>
         <li>Saves the result as the new chain.</li>
       </ol>
       <p>Here is the exact encryption loop from <code>cipher.cpp</code>:</p>
@@ -92,7 +92,7 @@ if (mode == 0) { // Encrypt
         The encrypted byte array is passed through a standard Base64 encoder. This is done purely for formatting. It ensures the save file is a safe, printable ASCII string that can be read by standard text editors without breaking.
       </p>
       <p>
-        When the game loads, it reverses this entire process: Base64 decode, inverse S-Box, subtract keystream, and reverse chaining.
+        When the game loads, it reverses this entire process: Base64 decode, subtract keystream modulo 256, inverse S-Box, and reverse chaining.
       </p>
 
       <h2>Decrypting a Save Manually</h2>

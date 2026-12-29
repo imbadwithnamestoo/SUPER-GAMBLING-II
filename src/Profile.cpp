@@ -141,19 +141,15 @@ void viewProfile() {
 
         std::cout << std::string(leftPadding, ' ') << "╚" << repeatStr("═", boxWidth - 2) << "╝" << std::endl;
 
-        int input = _getch();
-        if (input == 224 || input == 27) {
-            int arrow = _getch();
-            if (input == 27 && arrow == 91) {
-                arrow = _getch();
-            }
-            if (arrow == 72 || arrow == 'A') {
-                if (selected > 1) selected--;
-                else selected = 5;
-            } else if (arrow == 80 || arrow == 'B') {
-                if (selected < 5) selected++;
-                else selected = 1;
-            }
+        int input = readMenuInput();
+        if (input == EOF) {
+            inProfile = false;
+        } else if (input == KEY_UP) {
+            if (selected > 1) selected--;
+            else selected = 5;
+        } else if (input == KEY_DOWN) {
+            if (selected < 5) selected++;
+            else selected = 1;
         } else if (input == 13 || input == 10) {
             if (selected == 1) {
                 clear();
@@ -197,9 +193,11 @@ void viewProfile() {
                             int debtBefore = totalDebt;
                             int runStartDebt = getStartingDebt(prestigeLevel);
 
-                            int effective = payment;
-                            if (hasDebtCollectorsCut) effective = payment + payment / 10;
-                            if (effective > totalDebt) effective = totalDebt;
+                            long long effectiveValue = payment;
+                            if (hasDebtCollectorsCut) {
+                                effectiveValue = (long long)payment + payment / 10;
+                            }
+                            int effective = static_cast<int>(std::min<long long>(effectiveValue, totalDebt));
 
                             totalChips = subClamped(totalChips, payment);
                             totalDebt = subClamped(totalDebt, effective);
@@ -211,6 +209,7 @@ void viewProfile() {
                                 if (!hasAchievement("halfway")) unlockAchievement("halfway");
                             }
                             if (totalDebtPaid >= 500000 && !hasAchievement("debt_specialist")) unlockAchievement("debt_specialist");
+                            checkSuperGambling();
 
                             saveGame();
 
@@ -304,19 +303,15 @@ void viewProfile() {
                     printBoxLine(invHint, boxWidth, leftPadding);
                     std::cout << std::string(leftPadding, ' ') << "╚" << repeatStr("═", boxWidth - 2) << "╝" << std::endl;
 
-                    int invInput = _getch();
-                    if (invInput == 224 || invInput == 27) {
-                        int arrow = _getch();
-                        if (invInput == 27 && arrow == 91) {
-                            arrow = _getch();
-                        }
-                        if (arrow == 72 || arrow == 'A') {
-                            if (invSelected > 1) invSelected--;
-                            else invSelected = ownedNames.size();
-                        } else if (arrow == 80 || arrow == 'B') {
-                            if (invSelected < static_cast<int>(ownedNames.size())) invSelected++;
-                            else invSelected = 1;
-                        }
+                    int invInput = readMenuInput();
+                    if (invInput == EOF) {
+                        inInventory = false;
+                    } else if (invInput == KEY_UP) {
+                        if (invSelected > 1) invSelected--;
+                        else invSelected = static_cast<int>(ownedNames.size());
+                    } else if (invInput == KEY_DOWN) {
+                        if (invSelected < static_cast<int>(ownedNames.size())) invSelected++;
+                        else invSelected = 1;
                     } else if (invInput == 13 || invInput == 10) {
                         int chosenId = ownedIds[invSelected - 1];
                         if (chosenId == 0) {
@@ -356,7 +351,7 @@ void viewProfile() {
                 int avgBet = gamesPlayed > 0 ? totalWagered / gamesPlayed : 0;
                 printBoxLine("Average Bet: " + std::to_string(avgBet), boxWidth, leftPadding);
 
-                int netProfit = totalChipsWon - totalChipsLost;
+                long long netProfit = (long long)totalChipsWon - (long long)totalChipsLost;
                 std::string netDisplay = "Net Profit: ";
                 netDisplay += (netProfit >= 0 ? T_WIN : T_LOSS);
                 netDisplay += (netProfit >= 0 ? "+" : "") + std::to_string(netProfit) + T_RESET;

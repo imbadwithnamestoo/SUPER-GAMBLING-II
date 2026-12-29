@@ -56,8 +56,8 @@ void openPrestigeMenu() {
 
             std::cout << std::string(leftPadding, ' ') << "╚" << repeatStr("═", boxWidth - 2) << "╝" << std::endl;
 
-            int input = _getch();
-            if (input == 13 || input == 10) {
+            int input = readMenuInput();
+            if (input == EOF || input == 13 || input == 10) {
                 inMenu = false;
             }
         } else if (!prestigeReady) {
@@ -79,8 +79,8 @@ void openPrestigeMenu() {
 
             std::cout << std::string(leftPadding, ' ') << "╚" << repeatStr("═", boxWidth - 2) << "╝" << std::endl;
 
-            int input = _getch();
-            if (input == 13 || input == 10) {
+            int input = readMenuInput();
+            if (input == EOF || input == 13 || input == 10) {
                 inMenu = false;
             }
         } else {
@@ -134,19 +134,15 @@ void openPrestigeMenu() {
 
             std::cout << std::string(leftPadding, ' ') << "╚" << repeatStr("═", boxWidth - 2) << "╝" << std::endl;
 
-            int input = _getch();
-            if (input == 224 || input == 27) {
-                int arrow = _getch();
-                if (input == 27 && arrow == 91) {
-                    arrow = _getch();
-                }
-                if (arrow == 72 || arrow == 'A') {
-                    if (selected > 1) selected--;
-                    else selected = 2;
-                } else if (arrow == 80 || arrow == 'B') {
-                    if (selected < 2) selected++;
-                    else selected = 1;
-                }
+            int input = readMenuInput();
+            if (input == EOF) {
+                inMenu = false;
+            } else if (input == KEY_UP) {
+                if (selected > 1) selected--;
+                else selected = 2;
+            } else if (input == KEY_DOWN) {
+                if (selected < 2) selected++;
+                else selected = 1;
             } else if (input == 13 || input == 10) {
                 if (selected == 1) {
                     applyPrestige();

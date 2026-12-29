@@ -18,7 +18,7 @@ Or, if you're on Linux/macOS and have `make` installed, build from source:
 
 ## Build from Source
 
-Requires a C++11 compiler and `make`.
+Requires a C++17 compiler and `make`.
 
     make
 

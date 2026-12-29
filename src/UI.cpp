@@ -8,6 +8,7 @@
 #include <vector>
 #include <thread>
 #include <chrono>
+#include <utility>
 
 #define wait(x) std::this_thread::sleep_for(std::chrono::milliseconds(x))
 
@@ -22,21 +23,148 @@ std::string T_SPECIAL = "\033[35m";
 std::string T_EXTRA = "\033[34m";
 std::string T_RESET = "\033[0m";
 
-void printBoxLine(const std::string& content, int boxWidth, int leftPadding) {
-    int contentLen = visibleLength(content);
-    int innerWidth = boxWidth - 2;
-    int totalPadding = innerWidth - contentLen;
-    if (totalPadding < 0) totalPadding = 0;
-    int leftSpace = totalPadding / 2;
-    int rightSpace = totalPadding - leftSpace;
+void initUI() {
+    if (consoleSupportsAnsi()) return;
+    T_TITLE.clear();
+    T_USER.clear();
+    T_PRICE.clear();
+    T_INFO.clear();
+    T_WIN.clear();
+    T_LOSS.clear();
+    T_ACCENT.clear();
+    T_SPECIAL.clear();
+    T_EXTRA.clear();
+    T_RESET.clear();
+}
 
-    std::cout << std::string(leftPadding, ' ')
-              << "║"
-              << std::string(leftSpace, ' ')
-              << content
-              << std::string(rightSpace, ' ')
-              << "║"
-              << std::endl;
+struct DisplayUnit {
+    std::string bytes;
+    int width;
+    bool space;
+};
+
+static std::vector<DisplayUnit> splitDisplayUnits(const std::string& content) {
+    std::vector<DisplayUnit> units;
+    size_t i = 0;
+    while (i < content.size()) {
+        unsigned char ch = static_cast<unsigned char>(content[i]);
+
+        if (ch == '\033') {
+            size_t start = i;
+            if (i + 1 < content.size() && content[i + 1] == '[') {
+                i += 2;
+                while (i < content.size()) {
+                    unsigned char code = static_cast<unsigned char>(content[i++]);
+                    if (code >= 0x40 && code <= 0x7E) break;
+                }
+            } else {
+                ++i;
+            }
+            units.push_back({content.substr(start, i - start), 0, false});
+            continue;
+        }
+
+        size_t len = 1;
+        if ((ch & 0x80) == 0) {
+            len = 1;
+        } else if ((ch & 0xE0) == 0xC0) {
+            len = 2;
+        } else if ((ch & 0xF0) == 0xE0) {
+            len = 3;
+        } else if ((ch & 0xF8) == 0xF0) {
+            len = 4;
+        }
+        if (i + len > content.size()) len = 1;
+
+        bool isSpace = (len == 1 && ch == ' ');
+        units.push_back({content.substr(i, len), 1, isSpace});
+        i += len;
+    }
+    return units;
+}
+
+static std::vector<std::string> wrapContent(const std::string& content, int maxWidth) {
+    if (maxWidth < 1) maxWidth = 1;
+
+    std::vector<std::string> lines;
+    if (visibleLength(content) <= maxWidth) {
+        lines.push_back(content);
+        return lines;
+    }
+
+    std::vector<DisplayUnit> units = splitDisplayUnits(content);
+    std::vector<DisplayUnit> line;
+    int lineWidth = 0;
+    size_t lastSpace = std::string::npos;
+
+    auto render = [](const std::vector<DisplayUnit>& lineUnits) {
+        std::string result;
+        for (const auto& unit : lineUnits) result += unit.bytes;
+        return result;
+    };
+    auto recalc = [&]() {
+        lineWidth = 0;
+        lastSpace = std::string::npos;
+        for (size_t k = 0; k < line.size(); ++k) {
+            lineWidth += line[k].width;
+            if (line[k].space) lastSpace = k;
+        }
+    };
+
+    for (const auto& unit : units) {
+        if (unit.width == 0) {
+            line.push_back(unit);
+            continue;
+        }
+
+        if (lineWidth + unit.width > maxWidth) {
+            if (lastSpace != std::string::npos && lastSpace > 0) {
+                std::vector<DisplayUnit> remainder(line.begin() + lastSpace + 1, line.end());
+                line.resize(lastSpace);
+                if (!line.empty()) lines.push_back(render(line));
+                line = std::move(remainder);
+                recalc();
+            } else {
+                if (!line.empty()) lines.push_back(render(line));
+                line.clear();
+                recalc();
+            }
+            if (unit.space && lineWidth == 0) {
+                continue;
+            }
+        }
+
+        line.push_back(unit);
+        lineWidth += unit.width;
+        if (unit.space) lastSpace = line.size() - 1;
+    }
+
+    if (!line.empty() || lines.empty()) {
+        lines.push_back(render(line));
+    }
+    return lines;
+}
+
+void printBoxLine(const std::string& content, int boxWidth, int leftPadding) {
+    int innerWidth = boxWidth - 2;
+    if (innerWidth < 1) innerWidth = 1;
+
+    std::vector<std::string> lines = wrapContent(content, innerWidth);
+    for (const auto& line : lines) {
+        int contentLen = visibleLength(line);
+        int totalPadding = innerWidth - contentLen;
+        if (totalPadding < 0) totalPadding = 0;
+        int leftSpace = totalPadding / 2;
+        int rightSpace = totalPadding - leftSpace;
+
+        std::cout << std::string(leftPadding, ' ')
+                  << "║"
+                  << std::string(leftSpace, ' ')
+                  << line
+                  << std::string(rightSpace, ' ')
+                  << "║"
+                  << std::endl;
+    }
 }
 
 void printBoxLineLeft(const std::string& content, int boxWidth, int leftPadding) {
@@ -172,7 +300,11 @@ void printItemDescription(int itemId, int boxWidth, int leftPadding) {
         printBoxLine("House's Mercy", boxWidth, leftPadding);
         printBoxLine("Type: One-time", boxWidth, leftPadding);
         printBoxLine("Effect: Survive bankruptcy once", boxWidth, leftPadding);
-        printBoxLine("+250 Chips, +25000 Debt", boxWidth, leftPadding);
+        if (hasBeatenGame) {
+            printBoxLine("+1000 Chips (no added debt)", boxWidth, leftPadding);
+        } else {
+            printBoxLine("+250 Chips, +25000 Debt", boxWidth, leftPadding);
+        }
         printBoxLine("Owned: x" + std::to_string(housesMercyCount) + " / 3", boxWidth, leftPadding);
     } else if (itemId == 10) {
         printBoxLine("The Dealer's Cut " + T_PRICE + "★" + T_RESET, boxWidth, leftPadding);
@@ -208,7 +340,11 @@ int showItemsMenu(int boxWidth, int leftPadding, bool& revealDealer, int& cardCo
         std::vector<int> itemIds;
         
         if (cardCounterRef > 0) {
-            items.push_back("Card Counter [Use] x" + std::to_string(cardCounterRef));
+            if (revealDealer) {
+                items.push_back("Card Counter [Dealer visible] x" + std::to_string(cardCounterRef));
+            } else {
+                items.push_back("Card Counter [Use] x" + std::to_string(cardCounterRef));
+            }
             itemIds.push_back(1);
         }
         if (stackedDeckRef > 0) {
@@ -271,25 +407,21 @@ int showItemsMenu(int boxWidth, int leftPadding, bool& revealDealer, int& cardCo
         
         std::cout << std::string(leftPadding, ' ') << "╚" << repeatStr("═", boxWidth - 2) << "╝" << std::endl;
         
-        int input = _getch();
-        if (input == 224 || input == 27) {
-            int arrow = _getch();
-            if (input == 27 && arrow == 91) {
-                arrow = _getch();
-            }
-            if (arrow == 72 || arrow == 'A') {
-                if (subSelected > 1) subSelected--;
-                else subSelected = items.size();
-            } else if (arrow == 80 || arrow == 'B') {
-                if (subSelected < static_cast<int>(items.size())) subSelected++;
-                else subSelected = 1;
-            }
+        int input = readMenuInput();
+        if (input == EOF) {
+            inItems = false;
+        } else if (input == KEY_UP) {
+            if (subSelected > 1) subSelected--;
+            else subSelected = static_cast<int>(items.size());
+        } else if (input == KEY_DOWN) {
+            if (subSelected < static_cast<int>(items.size())) subSelected++;
+            else subSelected = 1;
         } else if (input == 13 || input == 10) {
             int chosenId = itemIds[subSelected - 1];
             
             if (chosenId == 0) {
                 inItems = false;
-            } else if (chosenId == 1 && cardCounterRef > 0) {
+            } else if (chosenId == 1 && cardCounterRef > 0 && !revealDealer) {
                 cardCounterRef--;
                 revealDealer = true;
                 saveGame();

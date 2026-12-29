@@ -471,7 +471,7 @@ std::string getWinLine(bool firstWin, bool hugeBet, bool hasBeatenGame) {
     }
 
     if (hasBeatenGame) {
-        return pickRandom(WIN_POST);
+        return pickWithName(WIN_POST, playerName);
     }
 
     if (hugeBet) {

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>V1.5.1: What Broke After Launch - Super Gambling II</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+</head>
+<body>
+  <header class="site-header">
+  </header>
+
+  <main>
+    <div class="wrap">
+      <p class="page-sub" style="margin-bottom: 8px;"><a href="../blog.html">← Back to Devlog</a></p>
+      <h1 class="page-title">V1.5.1: What Broke After Launch</h1>
+      <p class="page-sub">Posted on December 28, 2026</p>
+
+      <div class="box">
+        <p>
+          V1.5.1 isn't a content update. There are no new items, no new endings, and no balance pass. It's the patch I ended up writing after poking at the game the way a player would instead of trusting that everything worked because it compiled.
+        </p>
+        <p>
+          Almost every fix in this release started with a small "wait, why did that happen?" moment. So instead of repeating the changelog, here's what actually went wrong.
+        </p>
+
+        <h3>The arrow key that only worked in my tests</h3>
+        <p>
+          For a while, arrow-key navigation looked fine. I could feed input into the game, see the menu move, and move on. Then I tried it in a real terminal and the arrow keys fell apart. Depending on what was buffered, the game would read Escape, then <code>[</code>, then <code>A</code> as three separate keypresses instead of one Up arrow.
+        </p>
+        <p>
+          The menu code wasn't the problem. The key reader was using <code>getchar()</code>, which quietly pulled the rest of the escape sequence into its own buffer. The code then checked the file descriptor for more input, found nothing, and decided the player had just pressed Escape. Automated tests didn't catch it because the buffering behaved differently depending on how input arrived.
+        </p>
+        <p>
+          V1.5.1 moves menus onto one shared input helper that reads raw bytes on POSIX systems, waits a short moment to see if Escape is part of an arrow sequence, and returns plain Escape immediately when it isn't. That also gave every menu consistent handling for EOF and closed input. While I was in there, numeric prompts now read whole lines, so an empty Enter is rejected cleanly instead of being skipped over, and overflowing numbers fail safely.
+        </p>
+
+        <h3>The save file that only loaded half a game</h3>
+        <p>
+          The save loader used to read fields one by one straight into the game's globals. If a file was cut off partway through, it didn't fail loudly. It just stopped reading. I tested a truncated save and ended up with a bizarre hybrid state: starting chips, full debt, no prestige, an empty name, and 42 games played.
+        </p>
+        <p>
+          That's the worst kind of bug because it doesn't look like a crash. It looks like your progress got quietly rewritten. The loader now checks all 94 fields before touching anything: field count, numeric format, ranges, boolean values, item counts, prestige level, and player name. If anything is wrong, the save is rejected and the game starts clean instead of loading a half-real profile.
+        </p>
+        <p>
+          Saves are also written to a temporary file and renamed into place now, so an interrupted write can't leave you with a broken file. I also ran the code under a sanitizer and found that the Base64 implementation was doing signed left shifts. It happened to produce the right bytes on the machines I tested, but it was undefined behavior. That's fixed without changing existing saves.
+        </p>
+
+        <h3>Grading the hand before the dealer drew</h3>
+        <p>
+          The old blackjack flow decided whether a hand was a win or a loss before the dealer finished drawing, and it updated win streaks at that point. If the dealer later drew a better hand, the player could lose the hand after already being credited with a win streak. That's also how achievements could feel out of sync with what actually happened at the table.
+        </p>
+        <p>
+          All streak tracking and win achievements now happen inside the real final outcome branches. That sounds like a small refactor, but it also made the IOU path obvious: it was marking the hand as a win without ever unlocking the achievements a normal win would have given you. Those are in there now.
+        </p>
+        <p>
+          A few other table bugs came from the same "looks fine until you try it" pile: Mulligan was removing the last card in your hand instead of the card you actually hit with, which meant a Stacked Deck <span class="c-yellow">★</span> could get thrown away instead of the card from your last hit. Stacked Deck's safe-card search didn't account for soft aces. Debt payments could overflow with Debt Collector's Cut. High Roller's threshold math could overflow on huge bets. None of these are flashy, but they all change the outcome of a hand.
+        </p>
+
+        <h3>The unglamorous stuff</h3>
+        <p>
+          The rest of the patch is the kind of cleanup you only notice when it's missing. Long text now wraps inside boxes instead of spilling past the border. Narrow terminals and non-TTY environments no longer try to build negative-width strings and crash. Card Counter can't be wasted when The Dealer's Cut already revealed the dealer. The debt-payment screen now actually runs the Super Gambling check. Post-victory dialogue stops printing a literal <code>{name}</code>. The Makefile tracks header dependencies so changing a header doesn't leave stale objects behind.
+        </p>
+        <p>
+          There were also website fixes: the 404 page can load its styles and navigation from nested paths, the VaultChip docs describe the keystream correctly, and the House's Mercy description finally mentions what it does after you've beaten the game.
+        </p>
+
+        <h3>So what is V1.5.1?</h3>
+        <p>
+          It's a maintenance release, and that's the point. The game you already play should crash less, lose less progress, and behave more predictably. Existing saves should load as-is. If a save was already damaged, the game will now start clean instead of limping forward with mixed state.
+        </p>
+        <p>
+          No new toys this time. Just fewer ways for the house to cheat you outside of the cards. The full itemized list is in the <a href="../changelog.html">Changelog</a>, and the save format details are in the <a href="../docs/save-format.html">Save Format &amp; VaultChip</a> docs.
+        </p>
+
+        <div class="btn-row" style="justify-content: flex-start; margin-top: 24px;">
+          <a class="btn btn-primary" href="../changelog.html">Read the Full Changelog</a>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Super Gambling II - a blackjack game about debt.</span>
+      <span><a href="https://github.com/imbadwithnamestoo/SUPER-GAMBLING-II">Source</a></span>
+    </div>
+  </footer>
+
+  <script src="../js/nav.js"></script>
+</body>
+</html>

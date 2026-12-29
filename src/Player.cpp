@@ -1,11 +1,20 @@
 #include "Player.h"
 #include "Utils.h"
 #include <fstream>
+#include <iostream>
 #include <string>
 #include <sstream>
 #include <vector>
 #include <cstdint>
+#include <cstdio>
+#include <cctype>
+#include <climits>
+#include <limits>
 #include <stdexcept>
+
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 int totalChips = 250;
 int totalDebt = STARTING_DEBT;
@@ -211,20 +220,20 @@ private:
     static std::string encodePrintable(const std::vector<uint8_t>& data) {
         const std::string& chars = base64Chars();
         std::string encoded;
-        int val = 0;
+        unsigned int val = 0;
         int valb = -6;
 
         for (uint8_t c : data) {
             val = (val << 8) + c;
             valb += 8;
             while (valb >= 0) {
-                encoded.push_back(chars[(val >> valb) & 0x3F]);
+                encoded.push_back(chars[(val >> valb) & 0x3Fu]);
                 valb -= 6;
             }
         }
 
         if (valb > -6) {
-            encoded.push_back(chars[((val << 8) >> (valb + 8)) & 0x3F]);
+            encoded.push_back(chars[((val << 8) >> (valb + 8)) & 0x3Fu]);
         }
 
         while (encoded.size() % 4) {
@@ -243,15 +252,15 @@ private:
             T[static_cast<unsigned char>(chars[i])] = i;
         }
 
-        int val = 0;
+        unsigned int val = 0;
         int valb = -8;
 
         for (unsigned char c : encoded) {
             if (T[c] == -1) break;
-            val = (val << 6) + T[c];
+            val = (val << 6) + static_cast<unsigned int>(T[c]);
             valb += 6;
             if (valb >= 0) {
-                decoded.push_back(static_cast<uint8_t>((val >> valb) & 0xFF));
+                decoded.push_back(static_cast<uint8_t>((val >> valb) & 0xFFu));
                 valb -= 8;
             }
         }
@@ -459,6 +468,87 @@ void applyPrestige() {
     checkSuperGambling();
 }
 
+static const size_t SAVE_FIELD_COUNT = 94;
+
+static bool parseSaveInt(const std::string& s, long long& value) {
+    if (s.empty()) return false;
+
+    size_t i = 0;
+    bool negative = false;
+    if (s[0] == '-') {
+        negative = true;
+        i = 1;
+        if (i == s.size()) return false;
+    } else if (s[0] == '+') {
+        return false;
+    }
+
+    long long result = 0;
+    for (; i < s.size(); ++i) {
+        unsigned char c = static_cast<unsigned char>(s[i]);
+        if (c < '0' || c > '9') return false;
+        int digit = c - '0';
+        if (result > (LLONG_MAX - digit) / 10) return false;
+        result = result * 10 + digit;
+    }
+
+    value = negative ? -result : result;
+    return true;
+}
+
+static bool isSaveBoolField(size_t index) {
+    if (index >= 2 && index <= 6) return true;
+    if (index == 14 || index == 36) return true;
+    if (index >= 37 && index <= 86) return true;
+    if (index == 89 || index == 90 || index == 92) return true;
+    return false;
+}
+
+static bool isValidPlayerName(const std::string& name) {
+    if (name.size() > 8) return false;
+    for (char c : name) {
+        unsigned char uc = static_cast<unsigned char>(c);
+        if (!std::isalnum(uc) && c != '_') return false;
+    }
+    return true;
+}
+
+static bool splitSaveLines(const std::string& plain, std::vector<std::string>& lines) {
+    if (plain.empty()) return false;
+
+    size_t end = plain.size();
+    if (plain[end - 1] == '\n') --end;
+    if (end == 0) return false;
+
+    size_t start = 0;
+    for (size_t i = 0; i <= end; ++i) {
+        if (i == end || plain[i] == '\n') {
+            std::string line = plain.substr(start, i - start);
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            lines.push_back(std::move(line));
+            start = i + 1;
+        }
+    }
+    return true;
+}
+
+static bool validSaveLines(const std::vector<std::string>& lines) {
+    if (lines.size() != SAVE_FIELD_COUNT) return false;
+
+    const long long maxInt = std::numeric_limits<int>::max();
+    for (size_t i = 0; i + 1 < SAVE_FIELD_COUNT; ++i) {
+        long long value = 0;
+        if (!parseSaveInt(lines[i], value)) return false;
+        if (value < 0 || value > maxInt) return false;
+        if (isSaveBoolField(i) && value != 0 && value != 1) return false;
+        if (i == 0 && value > MAX_CHIPS) return false;
+        if (i >= 7 && i <= 10 && value > 3) return false;
+        if (i == 88 && value > 5) return false;
+    }
+
+    return isValidPlayerName(lines[93]);
+}
+
 void saveGame() {
     std::ostringstream plain;
     plain << totalChips << "\n";
@@ -558,20 +648,49 @@ void saveGame() {
 
     std::string data = DISABLE_SAVE_ENCRYPTION ? plain.str() : VaultChip::encrypt(plain.str(), SAVE_KEY);
 
-    std::ofstream saveFile(getSaveFilePath(), std::ios::binary);
-    if (saveFile.is_open()) {
-        saveFile.write(data.data(), data.size());
-        saveFile.close();
+    std::string savePath = getSaveFilePath();
+    std::string tempPath = savePath + ".tmp";
+
+    std::ofstream saveFile(tempPath, std::ios::binary | std::ios::trunc);
+    if (!saveFile.is_open()) {
+        std::cerr << "Warning: could not open save file for writing: " << tempPath << std::endl;
+        return;
     }
+
+    saveFile.write(data.data(), data.size());
+    saveFile.flush();
+    bool writeOk = saveFile.good();
+    saveFile.close();
+
+    if (!writeOk) {
+        std::remove(tempPath.c_str());
+        std::cerr << "Warning: failed to write save file: " << tempPath << std::endl;
+        return;
+    }
+
+#ifdef _WIN32
+    if (!MoveFileExA(tempPath.c_str(), savePath.c_str(),
+                     MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        std::remove(tempPath.c_str());
+        std::cerr << "Warning: failed to update save file: " << savePath << std::endl;
+    }
+#else
+    if (std::rename(tempPath.c_str(), savePath.c_str()) != 0) {
+        std::remove(tempPath.c_str());
+        std::cerr << "Warning: failed to update save file: " << savePath << std::endl;
+    }
+#endif
 }
 
-void loadGame() {
+bool loadGame() {
     std::ifstream saveFile(getSaveFilePath(), std::ios::binary);
-    if (!saveFile.is_open()) return;
+    if (!saveFile.is_open()) return false;
 
     std::string data((std::istreambuf_iterator<char>(saveFile)),
                      std::istreambuf_iterator<char>());
+    if (saveFile.bad()) return false;
     saveFile.close();
+    if (data.empty()) return false;
 
     std::string plain;
     if (DISABLE_SAVE_ENCRYPTION) {
@@ -580,8 +699,13 @@ void loadGame() {
         try {
             plain = VaultChip::decrypt(data, SAVE_KEY);
         } catch (...) {
-            return;
+            return false;
         }
+    }
+
+    std::vector<std::string> lines;
+    if (!splitSaveLines(plain, lines) || !validSaveLines(lines)) {
+        return false;
     }
 
     std::istringstream stream(plain);
@@ -679,5 +803,8 @@ void loadGame() {
     stream >> hasDealersCut;
     stream >> iouCount;
     stream >> superGamblingEndingSeen;
-    stream >> playerName;
+
+    if (!stream) return false;
+    playerName = lines[93];
+    return true;
 }

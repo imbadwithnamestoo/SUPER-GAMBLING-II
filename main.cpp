@@ -68,6 +68,8 @@ static int headerStarCount() {
 }
 
 int main() {
+    initConsole();
+    initUI();
     clear();
     flushInput();
     std::srand(std::time(0));
@@ -76,7 +78,10 @@ int main() {
     std::ifstream checkFile(getSaveFilePath());
     if (checkFile.is_open()) {
         checkFile.close();
-        loadGame();
+        if (!loadGame()) {
+            isNewGame = true;
+            saveGame();
+        }
     } else {
         isNewGame = true;
         saveGame();
@@ -190,19 +195,16 @@ int main() {
 
             std::cout << std::string(leftPadding, ' ') << "╚" << repeatStr("═", boxWidth - 2) << "╝" << std::endl;
 
-            int input = _getch();
-            if (input == 224 || input == 27) {
-                int arrow = _getch();
-                if (input == 27 && arrow == 91) {
-                    arrow = _getch();
-                }
-                if (arrow == 72 || arrow == 'A') {
-                    if (selected > 1) selected--;
-                    else selected = optionCount;
-                } else if (arrow == 80 || arrow == 'B') {
-                    if (selected < optionCount) selected++;
-                    else selected = 1;
-                }
+            int input = readMenuInput();
+            if (input == EOF) {
+                selected = optionCount;
+                choiceMade = true;
+            } else if (input == KEY_UP) {
+                if (selected > 1) selected--;
+                else selected = optionCount;
+            } else if (input == KEY_DOWN) {
+                if (selected < optionCount) selected++;
+                else selected = 1;
             } else if (input == 13 || input == 10) {
                 choiceMade = true;
             }

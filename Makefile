@@ -2,6 +2,7 @@ PREFIX   ?= /usr/local
 BINDIR   ?= $(PREFIX)/bin
 CXX      ?= g++
 CXXFLAGS ?= -std=c++17 -O2 -Wall -Wextra
+DEPFLAGS := -MMD -MP
 TARGET   := supergambling
 
 SAVE_FILE        ?= save.vc
@@ -12,6 +13,7 @@ DEFINES := -DSAVE_FILE_NAME='"$(SAVE_FILE)"' \
 
 SRC := $(wildcard *.cpp) $(wildcard src/*.cpp)
 OBJ := $(SRC:.cpp=.o)
+DEPS := $(OBJ:.o=.d)
 
 all: $(TARGET)
 
@@ -19,7 +21,7 @@ $(TARGET): $(OBJ)
 	$(CXX) $(CXXFLAGS) -o $@ $(OBJ)
 
 %.o: %.cpp
-	$(CXX) $(CXXFLAGS) $(DEFINES) -c $< -o $@
+	$(CXX) $(CXXFLAGS) $(DEFINES) $(DEPFLAGS) -c $< -o $@
 
 install: $(TARGET)
 	install -d $(DESTDIR)$(BINDIR)
@@ -29,6 +31,8 @@ uninstall:
 	rm -f $(DESTDIR)$(BINDIR)/$(TARGET)
 
 clean:
-	rm -f $(OBJ) $(TARGET)
+	rm -f $(OBJ) $(DEPS) $(TARGET)
+
+-include $(DEPS)
 
 .PHONY: all install uninstall clean
